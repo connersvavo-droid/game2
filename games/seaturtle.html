@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>海龟汤推理 · 摸鱼岛</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  height: 100%;
+  font-family: 'PingFang SC', -apple-system, system-ui, sans-serif;
+  background: radial-gradient(ellipse at top, #1f1d2b 0%, #14131c 50%, #0a090f 100%);
+  color: #e8e3d8;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+body { position: relative; }
+
+#app {
+  position: relative;
+  width: 100vw; height: 100vh;
+  display: flex; flex-direction: column;
+  padding: 20px;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+/* ========== 屏幕通用 ========== */
+.screen {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  padding: 20px;
+  max-width: 800px; margin: 0 auto;
+  transition: opacity 0.4s;
+}
+.screen[hidden] { display: none; }
+
+/* ========== 模式选择 ========== */
+.mode-title { font-size: 28px; text-align: center; margin: 8px 0 4px; color: #f5d77a; letter-spacing: -0.5px; }
+.mode-sub { text-align: center; color: #8a8298; font-size: 13px; margin-bottom: 20px; }
+.modes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 8px; }
+.mode-card {
+  padding: 18px 16px;
+  background: linear-gradient(135deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.01) 100%);
+  border: 1px solid rgba(245, 215, 122, 0.15);
+  border-radius: 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: left;
+  font-family: inherit;
+  color: #e8e3d8;
+}
+.mode-card:hover {
+  background: linear-gradient(135deg, rgba(245, 215, 122, 0.1) 0%, rgba(245, 215, 122, 0.02) 100%);
+  border-color: rgba(245, 215, 122, 0.4);
+  transform: translateY(-2px);
+}
+.mode-card__icon { font-size: 28px; margin-bottom: 6px; }
+.mode-card__name { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+.mode-card__desc { font-size: 12px; color: #8a8298; line-height: 1.4; }
+.mode-card--horror { border-color: rgba(180, 90, 100, 0.3); }
+.mode-card--horror:hover { border-color: rgba(180, 90, 100, 0.6); background: linear-gradient(135deg, rgba(180, 90, 100, 0.1) 0%, rgba(180, 90, 100, 0.02) 100%); }
+.mode-card--speed { border-color: rgba(232, 184, 160, 0.3); }
+.mode-card--speed:hover { border-color: rgba(232, 184, 160, 0.6); background: linear-gradient(135deg, rgba(232, 184, 160, 0.1) 0%, rgba(232, 184, 160, 0.02) 100%); }
+
+/* ========== 游戏顶部 ========== */
+.game-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding-bottom: 12px; border-bottom: 1px solid rgba(245, 215, 122, 0.15);
+  flex-shrink: 0;
+}
+.game-back {
+  background: transparent; border: 1px solid rgba(255,255,255,0.1);
+  color: #8a8298; padding: 6px 12px; border-radius: 6px;
+  font-size: 12px; cursor: pointer; font-family: inherit;
+}
+.game-back:hover { color: #e8e3d8; border-color: rgba(255,255,255,0.3); }
+.game-title { font-size: 16px; font-weight: 600; color: #f5d77a; }
+.game-stats { display: flex; gap: 10px; font-size: 12px; color: #8a8298; }
+.game-stats .moves { color: #f5d77a; font-family: 'JetBrains Mono', monospace; }
+.game-stats .timer { color: #e8b8a0; font-family: 'JetBrains Mono', monospace; }
+
+/* ========== 汤面 ========== */
+.surface {
+  margin-top: 16px;
+  padding: 20px;
+  background: linear-gradient(135deg, rgba(245, 215, 122, 0.06) 0%, rgba(245, 215, 122, 0.02) 100%);
+  border: 1px solid rgba(245, 215, 122, 0.2);
+  border-radius: 12px;
+  flex-shrink: 0;
+  position: relative;
+  overflow: hidden;
+}
+.surface::before {
+  content: '🍜';
+  position: absolute;
+  top: -20px; right: -10px;
+  font-size: 80px;
+  opacity: 0.08;
+  transform: rotate(-15deg);
+}
+.surface__label {
+  font-size: 11px; color: #f5d77a;
+  text-transform: uppercase; letter-spacing: 2px;
+  margin-bottom: 8px;
+}
+.surface__text {
+  font-size: 17px; line-height: 1.7;
+  color: #f0eadb;
+  font-weight: 500;
+}
+
+/* ========== 对话记录 ========== */
+.chat {
+  flex: 1;
+  margin-top: 16px;
+  overflow-y: auto;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.chat::-webkit-scrollbar { width: 4px; }
+.chat::-webkit-scrollbar-thumb { background: rgba(245, 215, 122, 0.2); border-radius: 2px; }
+.chat-empty {
+  text-align: center; color: #5a526b;
+  font-size: 13px; padding: 20px;
+  font-style: italic;
+}
+.qa {
+  display: flex; flex-direction: column; gap: 4px;
+  animation: slideIn 0.3s ease-out;
+}
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.qa__q {
+  align-self: flex-end;
+  max-width: 80%;
+  padding: 8px 12px;
+  background: rgba(245, 215, 122, 0.12);
+  border: 1px solid rgba(245, 215, 122, 0.2);
+  border-radius: 12px 12px 4px 12px;
+  font-size: 14px;
+  color: #f0eadb;
+}
+.qa__a {
+  align-self: flex-start;
+  max-width: 60%;
+  padding: 6px 14px;
+  border-radius: 4px 12px 12px 12px;
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.qa__a--yes {
+  background: rgba(143, 177, 135, 0.2);
+  border: 1px solid rgba(143, 177, 135, 0.4);
+  color: #a8c5a0;
+  animation: pulseYes 0.5s;
+}
+.qa__a--no {
+  background: rgba(198, 139, 111, 0.2);
+  border: 1px solid rgba(198, 139, 111, 0.4);
+  color: #e8b8a0;
+  animation: pulseNo 0.5s;
+}
+.qa__a--irrelevant {
+  background: rgba(138, 130, 152, 0.15);
+  border: 1px solid rgba(138, 130, 152, 0.3);
+  color: #8a8298;
+  animation: fadeIn 0.4s;
+}
+@keyframes pulseYes {
+  0% { transform: scale(0.5); box-shadow: 0 0 0 0 rgba(143, 177, 135, 0.7); }
+  60% { transform: scale(1.1); }
+  100% { transform: scale(1); box-shadow: 0 0 0 8px rgba(143, 177, 135, 0); }
+}
+@keyframes pulseNo {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ========== 输入区 ========== */
+.input-area {
+  margin-top: 12px;
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+.input-row {
+  display: flex; gap: 8px;
+}
+.input-row input {
+  flex: 1;
+  background: rgba(0,0,0,0.3);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: #e8e3d8;
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+}
+.input-row input:focus { border-color: rgba(245, 215, 122, 0.4); }
+.input-row input::placeholder { color: #5a526b; }
+.btn-ask {
+  background: linear-gradient(135deg, #f5d77a 0%, #e8b8a0 100%);
+  color: #2C2A28;
+  font-weight: 600;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 14px;
+  transition: all 0.2s;
+}
+.btn-ask:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(245, 215, 122, 0.3); }
+.btn-ask:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+.actions { display: flex; gap: 8px; margin-top: 8px; justify-content: center; }
+.btn-action {
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.1);
+  color: #8a8298;
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-size: 12px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.2s;
+}
+.btn-action:hover { color: #e8e3d8; border-color: rgba(255,255,255,0.3); }
+.btn-action--primary { color: #f5d77a; border-color: rgba(245, 215, 122, 0.4); }
+.btn-action--primary:hover { background: rgba(245, 215, 122, 0.1); }
+
+/* ========== 猜汤底弹窗 ========== */
+.modal {
+  position: fixed; inset: 0;
+  background: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(8px);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 100;
+  padding: 20px;
+}
+.modal[hidden] { display: none; }
+.modal__box {
+  background: #1f1d2b;
+  border: 1px solid rgba(245, 215, 122, 0.3);
+  border-radius: 16px;
+  padding: 24px;
+  max-width: 480px;
+  width: 100%;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+}
+.modal__title { font-size: 18px; color: #f5d77a; margin-bottom: 8px; }
+.modal__hint { font-size: 12px; color: #8a8298; margin-bottom: 12px; line-height: 1.5; }
+.modal__box textarea {
+  width: 100%;
+  min-height: 100px;
+  background: rgba(0,0,0,0.3);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 8px;
+  padding: 10px 12px;
+  color: #e8e3d8;
+  font-size: 14px;
+  font-family: inherit;
+  resize: vertical;
+  outline: none;
+}
+.modal__box textarea:focus { border-color: rgba(245, 215, 122, 0.4); }
+.modal__btns { display: flex; gap: 8px; margin-top: 12px; justify-content: flex-end; }
+.btn-modal {
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+  font-family: inherit;
+  border: 1px solid rgba(255,255,255,0.15);
+  background: transparent;
+  color: #8a8298;
+}
+.btn-modal:hover { color: #e8e3d8; }
+.btn-modal--primary {
+  background: linear-gradient(135deg, #f5d77a 0%, #e8b8a0 100%);
+  color: #2C2A28;
+  border: none;
+  font-weight: 600;
+}
+
+/* ========== 结果屏 ========== */
+.result {
+  position: fixed; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  z-index: 200;
+  text-align: center;
+  padding: 20px;
+  background: rgba(10, 9, 15, 0.95);
+  backdrop-filter: blur(8px);
+}
+.result[hidden] { display: none; }
+.result__emoji { font-size: 80px; margin-bottom: 16px; }
+.result__title { font-size: 28px; font-weight: 600; margin-bottom: 12px; }
+.result__title--win { color: #f5d77a; }
+.result__title--lose { color: #c45a6a; }
+.result__truth {
+  max-width: 500px;
+  padding: 16px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(245, 215, 122, 0.2);
+  border-radius: 12px;
+  margin-bottom: 20px;
+}
+.result__truth-label { font-size: 11px; color: #f5d77a; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 2px; }
+.result__truth-text { font-size: 15px; line-height: 1.6; color: #f0eadb; }
+.result__btns { display: flex; gap: 12px; }
+.result__btns .btn-action { padding: 10px 20px; font-size: 14px; }
+
+/* 恐怖特效 */
+.scary-overlay {
+  position: fixed; inset: 0;
+  pointer-events: none;
+  z-index: 150;
+  opacity: 0;
+}
+.scary-overlay--active { animation: scaryFlash 2.5s ease-in-out; }
+@keyframes scaryFlash {
+  0% { opacity: 0; background: transparent; }
+  10% { opacity: 1; background: radial-gradient(circle, #5a0a0a 0%, #000 70%); }
+  20% { opacity: 0; }
+  30% { opacity: 1; background: radial-gradient(circle, #5a0a0a 0%, #000 70%); }
+  40% { opacity: 0; }
+  50% { opacity: 1; background: radial-gradient(circle, #2a0a0a 0%, #000 70%); }
+  70% { opacity: 0; }
+  100% { opacity: 0; background: transparent; }
+}
+.scary-text {
+  position: fixed;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 64px;
+  color: #c45a6a;
+  text-shadow: 0 0 20px #c45a6a, 0 0 40px #5a0a0a;
+  z-index: 160;
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  font-family: 'Courier New', monospace;
+  letter-spacing: 4px;
+}
+.scary-text--active { animation: scaryText 2.5s ease-in-out; }
+@keyframes scaryText {
+  0%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+  20% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+  30% { transform: translate(-52%, -50%) scale(1.05); }
+  40% { transform: translate(-48%, -50%) scale(1.05); }
+  50% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  80% { opacity: 1; }
+}
+.scary-shake { animation: shake 0.4s 4; }
+@keyframes shake {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-8px, 4px); }
+  40% { transform: translate(8px, -4px); }
+  60% { transform: translate(-6px, -4px); }
+  80% { transform: translate(6px, 4px); }
+}
+
+/* 撒花 */
+.confetti {
+  position: fixed; inset: 0;
+  pointer-events: none;
+  z-index: 150;
+  overflow: hidden;
+}
+.confetti span {
+  position: absolute;
+  top: -20px;
+  width: 10px; height: 14px;
+  background: #f5d77a;
+  animation: confettiFall 2.5s ease-in forwards;
+}
+@keyframes confettiFall {
+  to { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+}
+
+/* 错误提示 */
+.toast {
+  position: fixed;
+  bottom: 24px; left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: rgba(0,0,0,0.85);
+  color: #f0eadb;
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-size: 13px;
+  opacity: 0;
+  transition: all 0.3s;
+  z-index: 300;
+  pointer-events: none;
+}
+.toast--show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+  <div id="app">
+    <!-- 模式选择 -->
+    <div class="screen" id="screen-modes">
+      <h1 class="mode-title">🕵️ 海龟汤推理</h1>
+      <p class="mode-sub">选一个玩法，10 问内猜出真相</p>
+      <div class="modes">
+        <button class="mode-card" data-mode="funny">
+          <div class="mode-card__icon">🤪</div>
+          <div class="mode-card__name">脑洞趣味汤</div>
+          <div class="mode-card__desc">意想不到的神展开</div>
+        </button>
+        <button class="mode-card" data-mode="work">
+          <div class="mode-card__icon">💼</div>
+          <div class="mode-card__name">职场主题汤</div>
+          <div class="mode-card__desc">打工人专属剧情</div>
+        </button>
+        <button class="mode-card mode-card--speed" data-mode="speed" style="grid-column: span 2">
+          <div class="mode-card__icon">⏱️</div>
+          <div class="mode-card__name">限时速推</div>
+          <div class="mode-card__desc">60 秒一题，烧脑速答</div>
+        </button>
+      </div>
+    </div>
+
+    <!-- 游戏 -->
+    <div class="screen" id="screen-game" hidden>
+      <div class="game-header">
+        <button class="game-back" id="btn-back">← 返回</button>
+        <div class="game-title" id="game-title">经典文字汤</div>
+        <div class="game-stats">
+          <span class="timer" id="timer" hidden>⏱ 60</span>
+          <span>剩余 <span class="moves" id="moves">10</span>/10 问</span>
+        </div>
+      </div>
+      <div class="surface">
+        <div class="surface__label">汤面</div>
+        <div class="surface__text" id="surface-text"></div>
+      </div>
+      <div class="chat" id="chat">
+        <div class="chat-empty">开始提问吧 · 只能问是/否问题</div>
+      </div>
+      <div class="input-area">
+        <form class="input-row" id="ask-form" autocomplete="off">
+          <input type="text" id="ask-input" placeholder="例：他是被谋杀的吗？" maxlength="50" required>
+          <button type="submit" class="btn-ask">提问</button>
+        </form>
+        <div class="actions">
+          <button class="btn-action btn-action--primary" id="btn-guess">猜汤底</button>
+          <button class="btn-action" id="btn-reveal">查看答案</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 猜汤底弹窗 -->
+    <div class="modal" id="guess-modal" hidden>
+      <div class="modal__box">
+        <h3 class="modal__title">🔮 输入你的答案</h3>
+        <p class="modal__hint">写下你认为的真相。包含关键要素即可过关。</p>
+        <textarea id="guess-input" placeholder="例：他是飞机失事幸存者，靠火柴求救..."></textarea>
+        <div class="modal__btns">
+          <button class="btn-modal" id="btn-cancel">取消</button>
+          <button class="btn-modal btn-modal--primary" id="btn-submit-guess">提交答案</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 结果屏 -->
+    <div class="result" id="screen-result" hidden>
+      <div class="result__emoji" id="result-emoji">🎉</div>
+      <h2 class="result__title" id="result-title">推理成功</h2>
+      <div class="result__truth">
+        <div class="result__truth-label">汤底</div>
+        <div class="result__truth-text" id="result-truth"></div>
+      </div>
+      <div class="result__btns">
+        <button class="btn-action" id="btn-home">换玩法</button>
+        <button class="btn-action btn-action--primary" id="btn-next">再来一道</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 恐怖特效层 -->
+  <div class="scary-overlay" id="scary-overlay"></div>
+  <div class="scary-text" id="scary-text">你被汤反噬了</div>
+
+  <!-- 撒花层 -->
+  <div class="confetti" id="confetti"></div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+<script>
+/* ============================================
+   20 道海龟汤题库
+   ============================================ */
+const PUZZLES = {
+  classic: [
+    {
+      surface: '一个人死在沙滩上，手里紧握着一根火柴。',
+      truth: '他是飞机失事的幸存者，飞机坠毁在荒岛上。他用火柴点燃求救信号，但最终因伤势过重死去。',
+      truthKeywords: ['飞机', '失事', '火柴', '求救', '幸存'],
+      yesKeywords: ['飞机', '失事', '事故', '坠毁', '求救', '信号', '海洋', '船', '遇难', '荒野', '荒岛', '漂流', '幸存', '海滩', '沙滩', '火柴', '空难'],
+      noKeywords: ['谋杀', '自杀', '仇杀', '抢劫', '火灾', '爆炸', '中毒', '枪', '刀', '病死', '摔死', '淹死', '淹']
+    },
+    {
+      surface: '有个人每天睡觉前都会关灯，但第二天醒来灯还是亮着。',
+      truth: '他是个煤矿工人，住在地下矿井里。灯是矿灯，"关灯"只是把灯放在床头。',
+      truthKeywords: ['矿工', '地下', '矿井', '矿灯', '煤矿'],
+      yesKeywords: ['矿工', '地下', '矿井', '矿灯', '煤矿', '挖煤', '矿山', '工作'],
+      noKeywords: ['鬼', '灵异', '超自然', '短路', '停电', '忘记', '智能', '感应', '定时', '故障']
+    },
+    {
+      surface: '一个人从 10 楼跳下，没有降落伞，却毫发无伤。',
+      truth: '飞机停在地面上，他从飞机舱门跳下来。',
+      truthKeywords: ['飞机', '地面', '舱门', '机舱'],
+      yesKeywords: ['飞机', '舱门', '机舱', '地面', '起飞', '陆地', '跑道', '停机'],
+      noKeywords: ['高楼', '楼顶', '阳台', '窗户', '跳楼', '自杀', '死亡', '受伤', '地面']
+    },
+    {
+      surface: '一辆汽车在公路上正常行驶，突然停下来，司机下车后竟然哭了。',
+      truth: '车上坐的是他失踪多年的儿子（绑匪刚放回来），看到车他知道儿子获救了。',
+      truthKeywords: ['儿子', '失踪', '绑匪', '获救', '亲人'],
+      yesKeywords: ['儿子', '女儿', '亲人', '孩子', '失踪', '绑匪', '绑架', '获救', '团聚', '失散', '家庭', '乘客'],
+      noKeywords: ['故障', '抛锚', '事故', '车祸', '撞人', '交通', '警察', '罚款']
+    }
+  ],
+  horror: [
+    {
+      surface: '女孩每晚都梦见同一个陌生男人站在床边看着她，但醒来却没人。',
+      truth: '家里有一张老照片，照片里是她的曾祖父。梦境是曾祖父托梦。',
+      truthKeywords: ['照片', '曾祖父', '祖先', '托梦', '亲人'],
+      yesKeywords: ['照片', '曾祖父', '祖父', '爷爷', '祖先', '亲人', '去世', '托梦', '鬼魂', '老人', '祖辈', '老照片'],
+      noKeywords: ['陌生人', '坏人', '小偷', '入室', '盗贼', '跟踪', '尾随', '男朋友', '前男友', '梦游']
+    },
+    {
+      surface: '新房入住后，浴室镜子里总多出一个人影，但只有她一个人住。',
+      truth: '前任房主在浴室留下了一张大照片，镜子里反射的是照片中的人。',
+      truthKeywords: ['照片', '前任', '房主', '反射', '镜面'],
+      yesKeywords: ['照片', '前任', '房主', '反射', '镜面', '画', '相框', '旧', '遗留', '反射'],
+      noKeywords: ['鬼', '幽灵', '灵异', '超自然', '平行世界', '妖怪', '双胞胎', '幻觉']
+    },
+    {
+      surface: '老人独居，每天早上门口都会多一双湿脚印，但家里没别人。',
+      truth: '楼上邻居家漏水，水顺着墙流到门口。',
+      truthKeywords: ['漏水', '楼上', '邻居', '水管', '渗水'],
+      yesKeywords: ['漏水', '楼上', '邻居', '水管', '渗水', '墙', '潮湿', '下水管', '邻居', '渗'],
+      noKeywords: ['鬼', '幽灵', '陌生人', '小偷', '入室', '跟踪']
+    },
+    {
+      surface: '深夜在办公室加班，听到隔壁房间传来翻书声，但隔壁是空的。',
+      truth: '是老鼠在啃文件，纸张被翻动的声音像翻书。',
+      truthKeywords: ['老鼠', '文件', '纸张', '啃', '动物'],
+      yesKeywords: ['老鼠', '文件', '纸张', '啃', '动物', '鼠', '啮齿', '咬', '动物', '虫'],
+      noKeywords: ['鬼', '幽灵', '人', '同事', '加班', '幻觉', '听错', '人']
+    }
+  ],
+  funny: [
+    {
+      surface: '有个人吃了一个苹果后死了，但苹果是好的，没毒没坏。',
+      truth: '他对苹果严重过敏，引发过敏性休克死亡。',
+      truthKeywords: ['过敏', '休克', '反应', '食物'],
+      yesKeywords: ['过敏', '休克', '食物', '反应', '免疫', '身体', '医院', '急救', '身体'],
+      noKeywords: ['毒', '下毒', '谋杀', '自杀', '腐烂', '生虫', '故意', '他人', '别人']
+    },
+    {
+      surface: '一只猫从 10 楼跳下毫发无伤，但主人从 10 楼跳下却死了。',
+      truth: '猫有翻身本能可以四脚着地，主人不会；而且主人实际上是从更高处跳下的。',
+      truthKeywords: ['猫', '翻身', '本能', '自由落体', '高度'],
+      yesKeywords: ['猫', '翻身', '本能', '动物', '反射', '保护', '高度', '楼层', '落地', '物理'],
+      noKeywords: ['谋杀', '自杀', '故意', '推人', '跳楼', '意外', '人']
+    },
+    {
+      surface: '有个人能准确预测未来，但他从不告诉任何人。',
+      truth: '他的"预测"都是胡说八道，但事后人们发现居然"对"了（巧合）。',
+      truthKeywords: ['预测', '瞎说', '巧合', '胡说'],
+      yesKeywords: ['预测', '瞎说', '巧合', '胡说', '运气', '猜测', '概率', '随机', '猜'],
+      noKeywords: ['算命', '超能力', '预言家', '通灵', '时间旅行', '未来人', '神']
+    },
+    {
+      surface: '有个人每天都从 1 数到 100，但从来数不到 100。',
+      truth: '他每次数到一半就睡着了。',
+      truthKeywords: ['睡', '困', '数到一半', '瞌睡'],
+      yesKeywords: ['睡', '困', '瞌睡', '疲劳', '失眠', '累', '一半', '中途', '睡着'],
+      noKeywords: ['数学', '障碍', '疾病', '痴呆', '健忘', '不会', '数']
+    }
+  ],
+  work: [
+    {
+      surface: '新员工入职第一天，看完工位后立刻提出辞职。',
+      truth: '他的工位上方挂着前一家公司开除他的老板的照片。',
+      truthKeywords: ['照片', '前公司', '老板', '开除', '工位'],
+      yesKeywords: ['照片', '前公司', '老板', '开除', '工位', '相框', '人脸', '熟悉', '相片'],
+      noKeywords: ['工资', '同事', '环境', '加班', '氛围', '工时', '公司']
+    },
+    {
+      surface: '有个同事每天下午 3 点准时消失一小时，没人知道去哪。',
+      truth: '他被公司安排去打点滴治疗慢性病，不想让同事知道。',
+      truthKeywords: ['看病', '医院', '治疗', '点滴', '健康'],
+      yesKeywords: ['看病', '医院', '治疗', '点滴', '健康', '医生', '病人', '慢性', '病', '打针', '身体'],
+      noKeywords: ['偷懒', '摸鱼', '睡觉', '厕所', '抽烟', '约会', '玩游戏', '健身']
+    },
+    {
+      surface: '会议室里大家都在大笑，只有新来的实习生在哭。',
+      truth: '他们讨论的是新人的代码 bug，新人听懂了。',
+      truthKeywords: ['代码', 'bug', '错误', '讨论', '新人'],
+      yesKeywords: ['代码', 'bug', '错误', '讨论', '新人', '实习生', '程序', '技术', '写', '程序'],
+      noKeywords: ['欺负', '玩笑', '批评', '委屈', '失恋', '家事', '哭']
+    },
+    {
+      surface: '财务报销单填了 3 次都被打回，第 4 次他写"详见发票"，结果通过了。',
+      truth: '老板只在乎金额，懒得看明细。',
+      truthKeywords: ['金额', '老板', '懒得', '明细'],
+      yesKeywords: ['金额', '老板', '懒得', '明细', '数字', '领导', '审核', '敷衍', '数目'],
+      noKeywords: ['发票', '明细', '错误', '格式', '会计', '规则', '财务']
+    }
+  ],
+  speed: [
+    {
+      surface: '有个人从桥上跳下去，没有死。',
+      truth: '桥很矮，跳下去刚好在浅水里。',
+      truthKeywords: ['桥', '矮', '浅水', '水浅'],
+      yesKeywords: ['桥', '矮', '浅水', '水浅', '水', '低', '近', '小'],
+      noKeywords: ['高', '深', '跳楼', '自杀', '死亡', '受伤', '高']
+    },
+    {
+      surface: '一个人在沙漠里汽车抛锚了，他没有打电话求救。',
+      truth: '他不是一个人，有同伴已经去求救了。',
+      truthKeywords: ['同伴', '一起', '同行', '朋友'],
+      yesKeywords: ['同伴', '一起', '同行', '朋友', '组队', '结伴', '乘客', '队友'],
+      noKeywords: ['手机', '电话', '信号', '没电', '故障', '坏', '一个人']
+    },
+    {
+      surface: '有个人看到狮子从笼子里走出来，他没跑。',
+      truth: '他在动物园，狮子在安全区的另一侧。',
+      truthKeywords: ['动物园', '安全区', '笼子', '隔着'],
+      yesKeywords: ['动物园', '安全区', '笼子', '玻璃', '隔离', '围栏', '远处', '工作', '饲养'],
+      noKeywords: ['野外', '非洲', '逃跑', '害怕', '惊吓', '草原']
+    },
+    {
+      surface: '妈妈看到儿子在哭，笑着走开了。',
+      truth: '儿子在拍戏，哭是演的。',
+      truthKeywords: ['拍戏', '表演', '演戏', '演'],
+      yesKeywords: ['拍戏', '表演', '演戏', '演', '电影', '电视剧', '演员', '假装', '工作'],
+      noKeywords: ['虐待', '欺负', '抛弃', '冷漠', '不管', '骂']
+    }
+  ]
+};
+
+const MODE_INFO = {
+  classic: { name: '📜 经典文字汤', limit: 10 },
+  horror:  { name: '👻 微恐轻推理', limit: 10 },
+  funny:   { name: '🤪 脑洞趣味汤', limit: 10 },
+  work:    { name: '💼 职场主题汤', limit: 10 },
+  speed:   { name: '⏱️ 限时速推',   limit: 99, timeLimit: 60 }
+};
+
+/* ============================================
+   游戏状态
+   ============================================ */
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+let state = null;
+
+function newGame(mode) {
+  const puzzles = PUZZLES[mode];
+  const puzzle = puzzles[Math.floor(Math.random() * puzzles.length)];
+  const info = MODE_INFO[mode];
+  state = {
+    mode,
+    puzzle,
+    moves: 0,
+    limit: info.limit,
+    timeLimit: info.timeLimit || null,
+    timeLeft: info.timeLimit || 0,
+    finished: false,
+    timer: null
+  };
+  $('#game-title').textContent = info.name;
+  $('#moves').textContent = state.limit;
+  $('#surface-text').textContent = puzzle.surface;
+  $('#chat').innerHTML = '<div class="chat-empty">开始提问吧 · 只能问是/否问题</div>';
+  $('#ask-input').value = '';
+  $('#ask-input').disabled = false;
+  $('.btn-ask').disabled = false;
+  $('#btn-guess').disabled = false;
+  showScreen('screen-game');
+  // 计时器
+  if (state.timeLimit) {
+    $('#timer').hidden = false;
+    $('#timer').textContent = '⏱ ' + state.timeLimit;
+    state.timer = setInterval(() => {
+      state.timeLeft--;
+      $('#timer').textContent = '⏱ ' + state.timeLeft;
+      if (state.timeLeft <= 10) $('#timer').style.color = '#c45a6a';
+      if (state.timeLeft <= 0) {
+        clearInterval(state.timer);
+        endGame(false, '⏰ 时间到！');
+      }
+    }, 1000);
+  } else {
+    $('#timer').hidden = true;
+    $('#timer').style.color = '';
+  }
+}
+
+function showScreen(id) {
+  // 先全部隐藏
+  $$('.screen').forEach(s => s.hidden = true);
+  $('#screen-result').hidden = true;
+  // 显示目标
+  $('#' + id).hidden = false;
+  if (id !== 'screen-game') clearInterval(state?.timer);
+}
+
+function showToast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('toast--show');
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove('toast--show'), 2000);
+}
+
+/* ============================================
+   提问处理
+   ============================================ */
+function askQuestion(q) {
+  if (!state || state.finished) return;
+  if (state.moves >= state.limit) {
+    showToast('次数已用完，请猜汤底');
+    return;
+  }
+  // 判断答案
+  const answer = judgeAnswer(q, state.puzzle);
+  // 扣次数
+  state.moves++;
+  $('#moves').textContent = state.limit - state.moves;
+  // 渲染
+  renderQA(q, answer);
+  // 0 问时禁用输入
+  if (state.moves >= state.limit) {
+    $('#ask-input').disabled = true;
+    $('.btn-ask').disabled = true;
+    $('#btn-guess').disabled = false;
+    showToast('次数用完，请猜汤底');
+  }
+}
+
+function judgeAnswer(q, puzzle) {
+  const text = q.toLowerCase();
+  // yes 优先
+  for (const kw of puzzle.yesKeywords) {
+    if (text.includes(kw.toLowerCase())) return 'yes';
+  }
+  for (const kw of puzzle.noKeywords) {
+    if (text.includes(kw.toLowerCase())) return 'no';
+  }
+  return 'irrelevant';
+}
+
+function renderQA(q, answer) {
+  const chat = $('#chat');
+  if (chat.querySelector('.chat-empty')) chat.innerHTML = '';
+  const wrap = document.createElement('div');
+  wrap.className = 'qa';
+  const labels = { yes: '✓ 是', no: '✗ 否', irrelevant: '⊝ 无关' };
+  wrap.innerHTML = `
+    <div class="qa__q">${escapeHTML(q)}</div>
+    <div class="qa__a qa__a--${answer}">${labels[answer]}</div>
+  `;
+  chat.appendChild(wrap);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function escapeHTML(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* ============================================
+   猜汤底
+   ============================================ */
+function checkTruth(guess, puzzle) {
+  const g = guess.toLowerCase();
+  const hits = puzzle.truthKeywords.filter(kw => g.includes(kw.toLowerCase()));
+  // 至少 50% 关键词命中
+  const required = Math.max(1, Math.ceil(puzzle.truthKeywords.length * 0.5));
+  return { ok: hits.length >= required, hits: hits.length, total: puzzle.truthKeywords.length };
+}
+
+function submitGuess() {
+  const guess = $('#guess-input').value.trim();
+  if (!guess) { showToast('请输入你的答案'); return; }
+  $('#guess-modal').hidden = true;
+  const result = checkTruth(guess, state.puzzle);
+  endGame(result.ok, result.ok ? '🎉 推理成功！' : null);
+}
+
+function endGame(win, msg) {
+  state.finished = true;
+  clearInterval(state.timer);
+  $('#ask-input').disabled = true;
+  $('.btn-ask').disabled = true;
+  $('#btn-guess').disabled = true;
+  setTimeout(() => {
+    if (win) {
+      showResult(true, msg);
+    } else {
+      triggerScaryEffect();
+      setTimeout(() => showResult(false, msg || '猜错了'), 2500);
+    }
+  }, 300);
+}
+
+function triggerScaryEffect() {
+  // 屏幕闪红 + 抖动
+  $('#app').classList.add('scary-shake');
+  $('#scary-overlay').classList.add('scary-overlay--active');
+  $('#scary-text').classList.add('scary-text--active');
+  setTimeout(() => {
+    $('#app').classList.remove('scary-shake');
+    $('#scary-overlay').classList.remove('scary-overlay--active');
+    $('#scary-text').classList.remove('scary-text--active');
+  }, 2500);
+}
+
+function showResult(win, msg) {
+  $('#result-emoji').textContent = win ? '🎉' : '💀';
+  $('#result-title').textContent = win ? (msg || '推理成功') : (msg || '你猜错了');
+  $('#result-title').className = 'result__title ' + (win ? 'result__title--win' : 'result__title--lose');
+  $('#result-truth').textContent = state.puzzle.truth;
+  showScreen('screen-result');
+  if (win) triggerConfetti();
+}
+
+function triggerConfetti() {
+  const c = $('#confetti');
+  c.innerHTML = '';
+  const colors = ['#f5d77a', '#e8b8a0', '#a8c5a0', '#c8a0b0', '#f0eadb'];
+  for (let i = 0; i < 60; i++) {
+    const s = document.createElement('span');
+    s.style.left = Math.random() * 100 + '%';
+    s.style.background = colors[i % colors.length];
+    s.style.animationDelay = Math.random() * 0.5 + 's';
+    s.style.animationDuration = (1.8 + Math.random() * 1) + 's';
+    s.style.transform = 'rotate(' + Math.random() * 360 + 'deg)';
+    c.appendChild(s);
+  }
+  setTimeout(() => c.innerHTML = '', 3500);
+}
+
+/* ============================================
+   事件绑定
+   ============================================ */
+// 模式选择
+$$('.mode-card').forEach(btn => {
+  btn.addEventListener('click', () => newGame(btn.dataset.mode));
+});
+
+// 返回
+$('#btn-back').addEventListener('click', () => {
+  clearInterval(state?.timer);
+  showScreen('screen-modes');
+});
+
+// 提问
+$('#ask-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const input = $('#ask-input');
+  const q = input.value.trim();
+  if (!q) return;
+  askQuestion(q);
+  input.value = '';
+  input.focus();
+});
+
+// 猜汤底
+$('#btn-guess').addEventListener('click', () => {
+  if (state.finished) return;
+  $('#guess-input').value = '';
+  $('#guess-modal').hidden = false;
+  setTimeout(() => $('#guess-input').focus(), 100);
+});
+$('#btn-cancel').addEventListener('click', () => $('#guess-modal').hidden = true);
+$('#btn-submit-guess').addEventListener('click', submitGuess);
+
+// 查看答案
+$('#btn-reveal').addEventListener('click', () => {
+  if (confirm('直接看答案？将算作放弃本局')) {
+    endGame(false, '放弃了');
+  }
+});
+
+// 结果屏
+$('#btn-home').addEventListener('click', () => {
+  clearInterval(state?.timer);
+  showScreen('screen-modes');
+});
+$('#btn-next').addEventListener('click', () => newGame(state.mode));
+
+// 键盘：回车提交问题
+$('#ask-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    $('#ask-form').requestSubmit();
+  }
+});
+
+// 启动：支持 ?mode=X 直接进入指定玩法
+function init() {
+  const params = new URLSearchParams(location.search);
+  const mode = params.get('mode');
+  if (mode && PUZZLES[mode]) {
+    newGame(mode);
+  } else {
+    showScreen('screen-modes');
+  }
+}
+init();
+
+// ESC 通过 postMessage 通知父页面关闭（iframe 内 keydown 不会冒泡到父页面）
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (window.parent !== window) {
+      window.parent.postMessage({ type: 'escape' }, '*');
+    }
+  }
+});
+</script>
+</body>
+</html>

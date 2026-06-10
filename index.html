@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>摸鱼岛 · 工位 5 分钟</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐟</text></svg>">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- 状态栏 -->
+  <header class="status-bar">
+    <div class="status-bar__left">
+      <span class="status-dot"></span>
+      <span class="status-title">摸鱼岛</span>
+      <span class="status-subtitle">· Moyu Island</span>
+    </div>
+    <div class="status-bar__center" id="clock">--:--:--</div>
+    <div class="status-bar__right">
+      <button class="icon-btn" id="search-btn" aria-label="搜索">⌕</button>
+      <button class="icon-btn" id="fav-btn" aria-label="收藏">☆</button>
+      <button class="boss-key-btn" id="boss-btn" title="按 B 键随时切换">
+        <span>老板键</span>
+        <span class="kbd">B</span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero container">
+      <span class="hero__eyebrow">2026 · SHANGHAI</span>
+      <h1 class="hero__title">工位 5 分钟，<br><em>放松一下下。</em></h1>
+      <p class="hero__subtitle">12 款轻量网页小游戏 · 无需下载 · 即点即玩 · 默认静音不打扰</p>
+
+      <div class="hero__search">
+        <span class="hero__search-icon">⌕</span>
+        <input type="text" id="search-input" placeholder="搜索想玩的游戏 / 段子…" autocomplete="off">
+      </div>
+
+      <div class="hero__quick">
+        <button class="quick-btn" data-filter="relax">划水</button>
+        <button class="quick-btn" data-filter="brain">烧脑</button>
+        <button class="quick-btn" data-filter="rage">发泄</button>
+        <button class="quick-btn" data-filter="text">段子</button>
+        <button class="quick-btn" data-filter="sim">放置</button>
+      </div>
+    </section>
+
+    <!-- 热门 -->
+    <section class="section container">
+      <div class="section-header reveal">
+        <div>
+          <div class="section-eyebrow">HOT · 热门</div>
+          <h2 class="section-title">本周大家<em>都在玩</em></h2>
+        </div>
+        <a class="section-link" href="#all">查看全部 →</a>
+      </div>
+      <div class="hot-scroll" id="hot-scroll"></div>
+    </section>
+
+    <!-- 分类 -->
+    <section class="section container" id="all">
+      <div class="section-header reveal">
+        <div>
+          <div class="section-eyebrow">GAMES · 全部</div>
+          <h2 class="section-title">12 款<em>小游戏</em></h2>
+        </div>
+        <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-3);letter-spacing:0.05em" id="game-count">共 12 款</span>
+      </div>
+
+      <div class="tabs reveal" id="category-tabs">
+        <button class="tab tab--active" data-cat="all">全部</button>
+        <button class="tab" data-cat="relax">解压发泄</button>
+        <button class="tab" data-cat="brain">益智烧脑</button>
+        <button class="tab" data-cat="rage">释压打工人</button>
+        <button class="tab" data-cat="text">文字段子</button>
+        <button class="tab" data-cat="sim">佛系放置</button>
+        <button class="tab" data-cat="react">反应速度</button>
+      </div>
+
+      <div class="game-grid reveal" id="game-grid"></div>
+    </section>
+
+    <!-- 新手推荐 -->
+    <section class="section container">
+      <div class="section-header reveal">
+        <div>
+          <div class="section-eyebrow">FOR BEGINNERS · 推荐</div>
+          <h2 class="section-title">新手<em>友好</em></h2>
+        </div>
+        <span style="font-size:13px;color:var(--text-3)">从这些开始，最友好</span>
+      </div>
+      <div class="rec-grid reveal" id="rec-grid"></div>
+    </section>
+
+    <!-- 段子 -->
+    <section class="section container">
+      <div class="section-header reveal">
+        <div>
+          <div class="section-eyebrow">JOKES · 段子</div>
+          <h2 class="section-title">职场<em>吐槽</em></h2>
+        </div>
+        <a class="section-link" href="#">更多段子 →</a>
+      </div>
+      <div class="joke-grid reveal" id="joke-grid"></div>
+    </section>
+  </main>
+
+  <!-- 底部 -->
+  <footer class="footer container">
+    <p class="footer__warn">「适度摸鱼，提高效率。」</p>
+    <div class="footer__links">
+      <a href="#">友情链接</a>
+      <a href="#">反馈建议</a>
+      <a href="#">免责声明</a>
+      <a href="#">关于我们</a>
+    </div>
+    <p class="footer__stats" id="footer-stats">MOYU ISLAND v2.6 · 已陪你安全摸鱼 0 分钟</p>
+  </footer>
+
+  <!-- 老板键伪装层 -->
+  <div class="boss-cover" id="boss-cover">
+    <div class="boss-cover__ribbon">
+      <span style="font-weight:600">📊 Excel</span>
+      <div class="boss-cover__ribbon-tabs">
+        <span class="boss-cover__tab boss-cover__tab--active">周报数据.xlsx</span>
+        <span class="boss-cover__tab">Q2 复盘.xlsx</span>
+        <span class="boss-cover__tab">客户跟进表.xlsx</span>
+      </div>
+    </div>
+    <div class="boss-cover__bar">
+      <span style="font-weight:600;font-size:13px">文件</span>
+      <span style="font-weight:600;font-size:13px">开始</span>
+      <span style="font-weight:600;font-size:13px">插入</span>
+      <span style="font-weight:600;font-size:13px">页面布局</span>
+      <span style="font-weight:600;font-size:13px">公式</span>
+      <span style="font-weight:600;font-size:13px">数据</span>
+      <span style="font-weight:600;font-size:13px">审阅</span>
+      <span style="font-weight:600;font-size:13px">视图</span>
+      <span style="margin-left:auto;font-family:var(--font-mono);font-size:11px;color:#666">A1</span>
+      <span class="boss-cover__formula">=SUM(B2:B12)</span>
+    </div>
+    <div class="boss-cover__body">
+      <div class="boss-cover__gutter">
+        <div class="boss-cover__cell">1</div><div class="boss-cover__cell">2</div><div class="boss-cover__cell">3</div>
+        <div class="boss-cover__cell">4</div><div class="boss-cover__cell">5</div><div class="boss-cover__cell">6</div>
+        <div class="boss-cover__cell">7</div><div class="boss-cover__cell">8</div><div class="boss-cover__cell">9</div>
+        <div class="boss-cover__cell">10</div><div class="boss-cover__cell">11</div><div class="boss-cover__cell">12</div>
+        <div class="boss-cover__cell">13</div><div class="boss-cover__cell">14</div><div class="boss-cover__cell">15</div>
+        <div class="boss-cover__cell">16</div><div class="boss-cover__cell">17</div><div class="boss-cover__cell">18</div>
+        <div class="boss-cover__cell">19</div><div class="boss-cover__cell">20</div>
+        <div class="boss-cover__cell">21</div><div class="boss-cover__cell">22</div><div class="boss-cover__cell">23</div>
+        <div class="boss-cover__cell">24</div><div class="boss-cover__cell">25</div>
+      </div>
+      <div class="boss-cover__sheet">
+        <div class="boss-cover__row">
+          <div class="boss-cover__col boss-cover__col--head"></div>
+          <div class="boss-cover__col boss-cover__col--head">A</div>
+          <div class="boss-cover__col boss-cover__col--head">B</div>
+          <div class="boss-cover__col boss-cover__col--head">C</div>
+          <div class="boss-cover__col boss-cover__col--head">D</div>
+          <div class="boss-cover__col boss-cover__col--head">E</div>
+          <div class="boss-cover__col boss-cover__col--head">F</div>
+          <div class="boss-cover__col boss-cover__col--head">G</div>
+          <div class="boss-cover__col boss-cover__col--head">H</div>
+        </div>
+        <div class="boss-cover__row">
+          <div class="boss-cover__col boss-cover__col--head">1</div>
+          <div class="boss-cover__col">日期</div>
+          <div class="boss-cover__col">工作时长</div>
+          <div class="boss-cover__col">摸鱼时长</div>
+          <div class="boss-cover__col">产出</div>
+          <div class="boss-cover__col">心情</div>
+          <div class="boss-cover__col"></div>
+          <div class="boss-cover__col"></div>
+          <div class="boss-cover__col"></div>
+        </div>
+        <div class="boss-cover__row">
+          <div class="boss-cover__col boss-cover__col--head">2</div>
+          <div class="boss-cover__col">06/03</div>
+          <div class="boss-cover__col">8.5</div>
+          <div class="boss-cover__col">0.5</div>
+          <div class="boss-cover__col">良好</div>
+          <div class="boss-cover__col">😊</div>
+          <div class="boss-cover__col"></div>
+          <div class="boss-cover__col"></div>
+          <div class="boss-cover__col"></div>
+        </div>
+        <div class="boss-cover__row">
+          <div class="boss-cover__col boss-cover__col--head">3</div>
+          <div class="boss-cover__col">06/04</div>
+          <div class="boss-cover__col">8.0</div>
+          <div class="boss-cover__col">1.0</div>
+          <div class="boss-cover__col">良好</div>
+          <div class="boss-cover__col">😌</div>
+          <div class="boss-cover__col"></div>
+          <div class="boss-cover__col"></div>
+          <div class="boss-cover__col"></div>
+        </div>
+        <div class="boss-cover__row">
+          <div class="boss-cover__col boss-cover__col--head">4</div>
+          <div class="boss-cover__col boss-cover__col--highlight">06/05</div>
+          <div class="boss-cover__col">9.0</div>
+          <div class="boss-cover__col">0.0</div>
+          <div class="boss-cover__col boss-cover__col--highlight">优秀</div>
+          <div class="boss-cover__col">🤓</div>
+          <div class="boss-cover__col"></div>
+          <div class="boss-cover__col"></div>
+          <div class="boss-cover__col"></div>
+        </div>
+        <div class="boss-cover__row">
+          <div class="boss-cover__col boss-cover__col--head">5</div>
+          <div class="boss-cover__col">06/06</div>
+          <div class="boss-cover__col">7.5</div>
+          <div class="boss-cover__col">1.5</div>
+          <div class="boss-cover__col">良好</div>
+          <div class="boss-cover__col">😴</div>
+          <div class="boss-cover__col"></div>
+          <div class="boss-cover__col"></div>
+          <div class="boss-cover__col"></div>
+        </div>
+        <div class="boss-cover__row">
+          <div class="boss-cover__col boss-cover__col--head">6</div>
+          <div class="boss-cover__col">06/09</div>
+          <div class="boss-cover__col">8.0</div>
+          <div class="boss-cover__col">0.5</div>
+          <div class="boss-cover__col">良好</div>
+          <div class="boss-cover__col">🙂</div>
+          <div class="boss-cover__col"></div>
+          <div class="boss-cover__col"></div>
+          <div class="boss-cover__col"></div>
+        </div>
+        <div class="boss-cover__row">
+          <div class="boss-cover__col boss-cover__col--head">7</div>
+          <div class="boss-cover__col">06/10</div>
+          <div class="boss-cover__col">8.0</div>
+          <div class="boss-cover__col">0.0</div>
+          <div class="boss-cover__col">良好</div>
+          <div class="boss-cover__col">😊</div>
+          <div class="boss-cover__col"></div>
+          <div class="boss-cover__col"></div>
+          <div class="boss-cover__col"></div>
+        </div>
+        <div class="boss-cover__row">
+          <div class="boss-cover__col boss-cover__col--head">8</div>
+          <div class="boss-cover__col"></div>
+          <div class="boss-cover__col"></div>
+          <div class="boss-cover__col"></div>
+          <div class="boss-cover__col"></div>
+          <div class="boss-cover__col"></div>
+          <div class="boss-cover__col"></div>
+          <div class="boss-cover__col"></div>
+          <div class="boss-cover__col"></div>
+        </div>
+        <div class="boss-cover__row">
+          <div class="boss-cover__col boss-cover__col--head">9</div>
+          <div class="boss-cover__col">合计</div>
+          <div class="boss-cover__col">49.0</div>
+          <div class="boss-cover__col">3.5</div>
+          <div class="boss-cover__col">良好</div>
+          <div class="boss-cover__col"></div>
+          <div class="boss-cover__col"></div>
+          <div class="boss-cover__col"></div>
+          <div class="boss-cover__col"></div>
+        </div>
+      </div>
+    </div>
+    <div class="boss-cover__hint">已切换为周报视图 · 按任意键或 ESC 返回</div>
+  </div>
+
+  <!-- 游戏弹窗 -->
+  <div class="game-modal" id="game-modal">
+    <div class="game-modal__header">
+      <span class="game-modal__title" id="game-modal-title">游戏</span>
+      <button class="game-modal__close" id="game-modal-close" aria-label="关闭">×</button>
+    </div>
+    <iframe class="game-modal__frame" id="game-modal-frame" src="about:blank"></iframe>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

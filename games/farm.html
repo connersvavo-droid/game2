@@ -1,0 +1,2448 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>摸鱼小农夫 · 摸鱼岛</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  height: 100%;
+  font-family: 'PingFang SC', -apple-system, system-ui, sans-serif;
+  /* 天空 → 远山 → 树林 → 草地 */
+  background:
+    /* 飘叶 */
+    radial-gradient(2px 2px at 12% 18%, #8FB187 50%, transparent 51%),
+    radial-gradient(2px 2px at 78% 22%, #A8C5A0 50%, transparent 51%),
+    radial-gradient(2px 2px at 45% 12%, #C5D9B5 50%, transparent 51%),
+    radial-gradient(2px 2px at 88% 38%, #8FB187 50%, transparent 51%),
+    radial-gradient(2px 2px at 22% 32%, #A8C5A0 50%, transparent 51%),
+    /* 远山 */
+    radial-gradient(ellipse 60% 12% at 25% 65%, #A8B89A 0%, transparent 70%),
+    radial-gradient(ellipse 50% 10% at 70% 60%, #B5C0A0 0%, transparent 70%),
+    /* 草地渐变 */
+    linear-gradient(180deg, #C8DDE5 0%, #D8E0CC 45%, #C8B898 70%, #B8A888 100%);
+  color: #3A3833;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  position: relative;
+}
+
+/* 远树剪影 */
+body::before {
+  content: '';
+  position: fixed;
+  top: 35%; left: 0; right: 0;
+  height: 50%;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    /* 左边的树 */
+    radial-gradient(circle 30px at 3% 50%, #6B8B5F 60%, transparent 70%),
+    radial-gradient(circle 22px at 6% 65%, #7A9C75 60%, transparent 70%),
+    radial-gradient(circle 26px at 1% 75%, #6B8B5F 60%, transparent 70%),
+    /* 右边的树 */
+    radial-gradient(circle 28px at 97% 55%, #6B8B5F 60%, transparent 70%),
+    radial-gradient(circle 24px at 94% 70%, #7A9C75 60%, transparent 70%),
+    radial-gradient(circle 30px at 99% 80%, #6B8B5F 60%, transparent 70%);
+  opacity: 0.5;
+}
+/* 飘动的小鸟/落叶 */
+body::after {
+  content: '🍃';
+  position: fixed;
+  top: 20%; left: 0;
+  font-size: 14px;
+  z-index: 1;
+  pointer-events: none;
+  animation: leafFloat 18s linear infinite;
+  opacity: 0.6;
+}
+@keyframes leafFloat {
+  0% { transform: translate(0, 0) rotate(0); }
+  25% { transform: translate(40vw, 20px) rotate(90deg); }
+  50% { transform: translate(80vw, -10px) rotate(180deg); }
+  75% { transform: translate(60vw, 30px) rotate(270deg); }
+  100% { transform: translate(110vw, 0) rotate(360deg); }
+}
+
+.farm-app {
+  position: relative;
+  width: 100vw; height: 100vh;
+  display: flex; flex-direction: column;
+  padding: 12px;
+  z-index: 1;
+}
+
+/* Header - 木质风格 */
+.farm-header {
+  position: relative;
+  z-index: 5;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 16px;
+  background:
+    linear-gradient(180deg, rgba(180, 140, 90, 0.95) 0%, rgba(139, 105, 60, 0.95) 100%);
+  border-radius: 8px;
+  margin-bottom: 10px;
+  flex-shrink: 0;
+  gap: 12px;
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.15),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  border: 2px solid #8B6F50;
+}
+/* 木板纹路 */
+.farm-header::before {
+  content: '';
+  position: absolute;
+  top: 4px; bottom: 4px; left: 8px; right: 8px;
+  background-image:
+    linear-gradient(90deg, transparent 0%, transparent 19%, rgba(0,0,0,0.08) 20%, transparent 21%, transparent 100%),
+    linear-gradient(90deg, transparent 0%, transparent 39%, rgba(0,0,0,0.08) 40%, transparent 41%, transparent 100%),
+    linear-gradient(90deg, transparent 0%, transparent 59%, rgba(0,0,0,0.08) 60%, transparent 61%, transparent 100%),
+    linear-gradient(90deg, transparent 0%, transparent 79%, rgba(0,0,0,0.08) 80%, transparent 81%, transparent 100%);
+  pointer-events: none;
+}
+/* 麻绳吊牌 */
+.farm-header::after {
+  content: '';
+  position: absolute;
+  top: -8px; left: 50%;
+  transform: translateX(-50%);
+  width: 40px; height: 12px;
+  border: 2px solid #8B6F50;
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  background: rgba(255,255,255,0.3);
+}
+
+.farm-stats { display: flex; gap: 12px; font-size: 13px; flex: 1; min-width: 0; flex-wrap: wrap; }
+.farm-stat {
+  display: flex; align-items: center; gap: 4px;
+  color: #FAF0DC; white-space: nowrap;
+  text-shadow: 0 1px 1px rgba(0,0,0,0.3);
+}
+.farm-stat strong {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 15px;
+  color: #F5D77A;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.4);
+}
+.farm-stat--coins strong { color: #F5D77A; }
+.farm-stat--seed strong { color: #D4E2C5; }
+.farm-stat--crop strong { color: #FFD8A0; }
+.farm-stat--level strong { color: #B5D9A8; }
+.farm-header-actions { display: flex; gap: 6px; }
+.farm-icon-btn {
+  width: 32px; height: 32px;
+  border: 1px solid rgba(0,0,0,0.15);
+  background: linear-gradient(180deg, #FAF7F2 0%, #E8E2D2 100%);
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  color: #5A4A30;
+  transition: all 0.15s;
+  position: relative;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+}
+.farm-icon-btn:hover { background: linear-gradient(180deg, #FFFFFF 0%, #F2EFE6 100%); transform: translateY(-1px); }
+.farm-icon-btn__badge {
+  position: absolute;
+  top: -4px; right: -4px;
+  min-width: 16px; height: 16px;
+  padding: 0 4px;
+  background: #C68B6F;
+  color: white;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 600;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+.farm-stats { display: flex; gap: 14px; font-size: 13px; flex: 1; min-width: 0; }
+.farm-stat { display: flex; align-items: center; gap: 4px; color: #3A3833; white-space: nowrap; }
+.farm-stat strong { font-family: 'JetBrains Mono', monospace; font-size: 15px; color: #5A4A30; }
+.farm-stat--coins strong { color: #C68B6F; }
+.farm-stat--level strong { color: #8FB187; }
+.farm-stat--seed strong { color: #A8C5A0; }
+.farm-stat--crop strong { color: #E8B8A0; }
+.farm-header-actions { display: flex; gap: 6px; }
+.farm-icon-btn {
+  width: 32px; height: 32px;
+  border: 1px solid rgba(0,0,0,0.08);
+  background: rgba(255,255,255,0.6);
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  color: #5A4A30;
+  transition: all 0.15s;
+  position: relative;
+}
+.farm-icon-btn:hover { background: white; }
+.farm-icon-btn__badge {
+  position: absolute;
+  top: -4px; right: -4px;
+  min-width: 16px; height: 16px;
+  padding: 0 4px;
+  background: #C68B6F;
+  color: white;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 600;
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* Main */
+.farm-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* ========== 场景 ========== */
+.farm-scene {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  max-width: 540px;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(ellipse 100% 60% at 50% 30%, #DCEAF2 0%, #B8D4DC 70%, transparent 100%),
+    linear-gradient(180deg, #B8D4DC 0%, #C8DCC9 30%, #A8C5A0 60%, #8FB187 80%, #7A9C75 100%);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 6px 24px rgba(0,0,0,0.1);
+}
+
+/* 天空 */
+.scene-sky {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 45%;
+  pointer-events: none;
+}
+.scene-sun {
+  position: absolute;
+  top: 16px; right: 30px;
+  width: 44px; height: 44px;
+  background: radial-gradient(circle, #FFF3B8 0%, #F5D77A 40%, #E8C56A 70%, transparent 100%);
+  border-radius: 50%;
+  box-shadow: 0 0 30px rgba(245, 215, 122, 0.6);
+  animation: sunGlow 4s ease-in-out infinite;
+}
+.scene-sun::after {
+  /* 太阳光线 */
+  content: '';
+  position: absolute;
+  top: -20px; left: -20px; right: -20px; bottom: -20px;
+  background: conic-gradient(from 0deg,
+    transparent 0deg, rgba(245, 215, 122, 0.15) 20deg, transparent 40deg,
+    transparent 90deg, rgba(245, 215, 122, 0.15) 110deg, transparent 130deg,
+    transparent 180deg, rgba(245, 215, 122, 0.15) 200deg, transparent 220deg,
+    transparent 270deg, rgba(245, 215, 122, 0.15) 290deg, transparent 310deg);
+  border-radius: 50%;
+  animation: sunRays 20s linear infinite;
+  z-index: -1;
+}
+@keyframes sunGlow {
+  0%, 100% { box-shadow: 0 0 30px rgba(245, 215, 122, 0.6); }
+  50% { box-shadow: 0 0 40px rgba(245, 215, 122, 0.8); }
+}
+@keyframes sunRays {
+  to { transform: rotate(360deg); }
+}
+
+.scene-cloud {
+  position: absolute;
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 20px;
+  height: 16px;
+  animation: cloudFloat 35s linear infinite;
+  box-shadow: 0 2px 6px rgba(255, 255, 255, 0.3);
+}
+.scene-cloud::before, .scene-cloud::after {
+  content: '';
+  position: absolute;
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 50%;
+}
+.cloud--1 { top: 24px; left: 0; width: 70px; animation-duration: 40s; }
+.cloud--1::before { width: 26px; height: 26px; top: -12px; left: 14px; }
+.cloud--1::after { width: 20px; height: 20px; top: -8px; left: 44px; }
+.cloud--2 { top: 56px; left: 0; width: 50px; animation-duration: 30s; animation-delay: -8s; }
+.cloud--2::before { width: 20px; height: 20px; top: -10px; left: 10px; }
+.cloud--2::after { width: 14px; height: 14px; top: -5px; left: 30px; }
+.cloud--3 { top: 18px; left: 0; width: 60px; animation-duration: 45s; animation-delay: -18s; opacity: 0.7; }
+.cloud--3::before { width: 22px; height: 22px; top: -10px; left: 12px; }
+.cloud--3::after { width: 16px; height: 16px; top: -6px; left: 38px; }
+@keyframes cloudFloat {
+  0% { transform: translateX(-80px); }
+  100% { transform: translateX(calc(100% + 80px)); }
+}
+
+/* 飞鸟 */
+.scene-bird {
+  position: absolute;
+  font-size: 14px;
+  opacity: 0.7;
+  animation: birdFly 18s linear infinite;
+}
+.bird--1 { top: 40px; animation-delay: 0s; }
+.bird--2 { top: 60px; font-size: 12px; animation-delay: -6s; opacity: 0.5; }
+@keyframes birdFly {
+  0% { transform: translateX(-50px) translateY(0); }
+  25% { transform: translateX(25%) translateY(-8px); }
+  50% { transform: translateX(50%) translateY(0); }
+  75% { transform: translateX(75%) translateY(8px); }
+  100% { transform: translateX(calc(100% + 50px)) translateY(0); }
+}
+
+/* 远山 */
+.scene-mountains {
+  position: absolute;
+  top: 30%;
+  left: 0; right: 0;
+  height: 30%;
+  pointer-events: none;
+}
+.mountain {
+  position: absolute;
+  bottom: 0;
+  border-radius: 50% 50% 0 0;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1));
+}
+.mountain--1 {
+  left: -10%; width: 50%; height: 70%;
+  background: linear-gradient(180deg, #6B8B5F 0%, #8FB187 100%);
+}
+.mountain--2 {
+  left: 25%; width: 45%; height: 90%;
+  background: linear-gradient(180deg, #5A7A4F 0%, #7A9C75 100%);
+}
+.mountain--3 {
+  right: -5%; width: 40%; height: 60%;
+  background: linear-gradient(180deg, #6B8B5F 0%, #8FB187 100%);
+}
+
+/* 远松 */
+.scene-pines {
+  position: absolute;
+  top: 38%;
+  left: 0; right: 0;
+  height: 30%;
+  pointer-events: none;
+}
+.pine {
+  position: absolute;
+  width: 22px;
+  bottom: 0;
+}
+.pine::before {
+  /* 树干 */
+  content: '';
+  position: absolute;
+  bottom: 0; left: 50%;
+  transform: translateX(-50%);
+  width: 4px; height: 8px;
+  background: #5A3A20;
+}
+.pine::after {
+  /* 树冠 */
+  content: '';
+  position: absolute;
+  bottom: 6px; left: 50%;
+  transform: translateX(-50%);
+  width: 0; height: 0;
+  border-left: 12px solid transparent;
+  border-right: 12px solid transparent;
+  border-bottom: 26px solid #2D5F3F;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,0.15));
+}
+.pine--1 { left: 8%; transform: scale(1.1); }
+.pine--2 { left: 18%; transform: scale(0.9); }
+.pine--3 { left: 80%; transform: scale(1); }
+.pine--4 { left: 88%; transform: scale(0.85); }
+.pine--5 { left: 75%; transform: scale(1.05); }
+
+/* 农舍 */
+.scene-house {
+  position: absolute;
+  top: 22%;
+  right: 8%;
+  width: 110px; height: 90px;
+  pointer-events: none;
+  z-index: 3;
+}
+.house-chimney {
+  position: absolute;
+  top: -4px; right: 18px;
+  width: 12px; height: 18px;
+  background: linear-gradient(180deg, #8B5A40 0%, #6B4A30 100%);
+  border-radius: 2px 2px 0 0;
+}
+.house-roof {
+  position: absolute;
+  top: 12px; left: -2px; right: -2px;
+  height: 36px;
+  background: linear-gradient(180deg, #C85A3A 0%, #A04020 100%);
+  clip-path: polygon(50% 0%, 100% 100%, 0% 100%);
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,0.2));
+}
+.house-body {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 42px;
+  background: linear-gradient(180deg, #F5E6D3 0%, #E8D8B8 100%);
+  border-radius: 0 0 2px 2px;
+  border: 1px solid #B89878;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 0 8px;
+}
+.house-window {
+  width: 16px; height: 16px;
+  background: radial-gradient(circle, #B8D4DC 0%, #6BA8C8 100%);
+  border: 2px solid #8B6F50;
+  border-radius: 1px;
+  box-shadow: inset 0 0 3px rgba(255,255,255,0.4);
+}
+.house-door {
+  width: 14px; height: 24px;
+  background: linear-gradient(180deg, #8B5A40 0%, #6B4A30 100%);
+  border-radius: 6px 6px 0 0;
+  border: 1px solid #5A3A20;
+}
+.house-smoke {
+  position: absolute;
+  top: -8px; right: 22px;
+  font-size: 10px;
+  animation: smokeRise 3s ease-out infinite;
+  opacity: 0.6;
+}
+@keyframes smokeRise {
+  0% { transform: translateY(0) scale(1); opacity: 0.6; }
+  100% { transform: translateY(-15px) scale(1.5); opacity: 0; }
+}
+
+/* 风车 */
+.scene-windmill {
+  position: absolute;
+  top: 16%;
+  left: 10%;
+  width: 50px; height: 80px;
+  pointer-events: none;
+  z-index: 2;
+}
+.windmill-tower {
+  position: absolute;
+  bottom: 0; left: 50%;
+  transform: translateX(-50%);
+  width: 0; height: 0;
+  border-left: 18px solid transparent;
+  border-right: 18px solid transparent;
+  border-bottom: 50px solid #E8D8B8;
+  filter: drop-shadow(1px 0 0 #B89878);
+}
+.windmill-tower::after {
+  content: '';
+  position: absolute;
+  top: 0; left: -18px;
+  width: 36px; height: 50px;
+  background: linear-gradient(90deg, transparent 0%, transparent 48%, rgba(139, 111, 80, 0.4) 50%, transparent 52%, transparent 100%);
+}
+.windmill-blades {
+  position: absolute;
+  top: -16px; left: 50%;
+  transform: translateX(-50%);
+  width: 40px; height: 40px;
+  animation: windmillSpin 4s linear infinite;
+}
+.windmill-blades .blade {
+  position: absolute;
+  top: 50%; left: 50%;
+  width: 4px; height: 18px;
+  background: linear-gradient(180deg, #E8D8B8 0%, #B89878 100%);
+  transform-origin: 50% 0;
+  border-radius: 2px;
+}
+.windmill-blades .blade:nth-child(1) { transform: translate(-50%, 0) rotate(0deg); }
+.windmill-blades .blade:nth-child(2) { transform: translate(-50%, 0) rotate(90deg); }
+.windmill-blades .blade:nth-child(3) { transform: translate(-50%, 0) rotate(180deg); }
+.windmill-blades .blade:nth-child(4) { transform: translate(-50%, 0) rotate(270deg); }
+@keyframes windmillSpin {
+  to { transform: translateX(-50%) rotate(360deg); }
+}
+
+/* 丘陵 */
+.scene-hills {
+  position: absolute;
+  top: 50%;
+  left: 0; right: 0;
+  height: 50%;
+  pointer-events: none;
+}
+.hill {
+  position: absolute;
+  border-radius: 50% 50% 0 0;
+  filter: drop-shadow(0 -1px 2px rgba(0,0,0,0.05));
+}
+.hill--1 {
+  bottom: 30%;
+  left: -15%; width: 70%; height: 70%;
+  background: linear-gradient(180deg, #8FB187 0%, #7A9C75 100%);
+}
+.hill--2 {
+  bottom: 25%;
+  right: -10%; width: 60%; height: 60%;
+  background: linear-gradient(180deg, #A8C5A0 0%, #8FB187 100%);
+}
+.hill--3 {
+  bottom: 20%;
+  left: 20%; width: 50%; height: 50%;
+  background: linear-gradient(180deg, #B5C9A0 0%, #98B286 100%);
+  opacity: 0.8;
+}
+
+/* 樱花树（农场周围） */
+.scene-cherry {
+  position: absolute;
+  font-size: 36px;
+  filter: drop-shadow(0 4px 8px rgba(0,0,0,0.15));
+  animation: cherrySway 3s ease-in-out infinite;
+  z-index: 4;
+  cursor: pointer;
+  transition: transform 0.3s var(--ease-out);
+}
+.scene-cherry:hover { transform: scale(1.15) rotate(-5deg); }
+.cherry--tl { top: 35%; left: -8px; animation-delay: 0s; }
+.cherry--tr { top: 35%; right: -8px; animation-delay: 0.5s; }
+.cherry--bl { bottom: 20%; left: -8px; font-size: 32px; animation-delay: 1s; }
+.cherry--br { bottom: 20%; right: -8px; font-size: 32px; animation-delay: 1.5s; }
+@keyframes cherrySway {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(2deg); }
+}
+
+/* 道具 */
+.prop {
+  position: absolute;
+  font-size: 24px;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.15));
+  z-index: 3;
+  cursor: pointer;
+  transition: transform 0.3s var(--ease-out);
+}
+.prop:hover { transform: scale(1.2) rotate(-5deg); }
+.prop-mailbox { bottom: 8%; right: 12%; font-size: 20px; }
+.prop-mailbox::after {
+  /* 木牌 */
+  content: '时光农场';
+  position: absolute;
+  top: -20px; left: 50%;
+  transform: translateX(-50%);
+  font-size: 10px;
+  font-weight: 700;
+  color: #5A3A20;
+  background: linear-gradient(180deg, #F5E6D3 0%, #E8D8B8 100%);
+  padding: 3px 8px;
+  border: 1px solid #8B6F50;
+  border-radius: 3px;
+  white-space: nowrap;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+.prop-label {
+  position: absolute;
+  top: -20px; left: 50%;
+  transform: translateX(-50%);
+  font-size: 10px;
+  font-weight: 700;
+  color: #5A3A20;
+  background: linear-gradient(180deg, #F5E6D3 0%, #E8D8B8 100%);
+  padding: 3px 8px;
+  border: 1px solid #8B6F50;
+  border-radius: 3px;
+  white-space: nowrap;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+.prop-umbrella { top: 48%; right: 4%; font-size: 32px; }
+.prop-dog { bottom: 4%; left: 8%; font-size: 20px; animation: dogWag 0.5s ease-in-out infinite; }
+@keyframes dogWag {
+  0%, 100% { transform: translateX(0) rotate(0); }
+  25% { transform: translateX(-2px) rotate(-2deg); }
+  75% { transform: translateX(2px) rotate(2deg); }
+}
+.prop-mushroom { top: 42%; left: 4%; font-size: 18px; }
+.prop-pine-small { bottom: 6%; right: 30%; font-size: 20px; }
+
+/* 路径 */
+.scene-path {
+  position: absolute;
+  top: 50%;
+  left: 0; right: 0;
+  bottom: 0;
+  pointer-events: none;
+  background:
+    /* 弯曲的土路 */
+    radial-gradient(ellipse 80% 30% at 20% 80%, #E8DCC4 0%, #D4C5A9 50%, transparent 70%),
+    radial-gradient(ellipse 60% 25% at 70% 90%, #E8DCC4 0%, #D4C5A9 50%, transparent 70%);
+  opacity: 0.5;
+}
+
+/* 农场网格 */
+.farm-grid {
+  position: relative;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  max-width: 360px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* 河流 */
+.scene-river {
+  position: absolute;
+  bottom: 0; right: 0;
+  width: 35%; height: 20%;
+  background: linear-gradient(135deg, #6BA8C8 0%, #4A8AB0 100%);
+  border-radius: 50% 0 0 0;
+  box-shadow: inset 0 2px 4px rgba(255,255,255,0.2);
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+.scene-river::before {
+  /* 河流高光 */
+  content: '';
+  position: absolute;
+  top: 20%; left: 20%;
+  width: 60%; height: 30%;
+  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.3) 50%, transparent 100%);
+  animation: riverShimmer 4s ease-in-out infinite;
+}
+@keyframes riverShimmer {
+  0%, 100% { transform: translateX(0); opacity: 0.3; }
+  50% { transform: translateX(20px); opacity: 0.6; }
+}
+.water-ripple {
+  position: absolute;
+  top: 30%; left: 30%;
+  width: 20px; height: 20px;
+  border: 2px solid rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  animation: rippleOut 3s ease-out infinite;
+}
+.water-ripple:nth-child(2) { top: 60%; left: 50%; animation-delay: 1s; }
+.water-ripple:nth-child(3) { top: 45%; left: 70%; animation-delay: 2s; }
+@keyframes rippleOut {
+  0% { transform: scale(0.5); opacity: 0.8; }
+  100% { transform: scale(2); opacity: 0; }
+}
+
+/* 动态效果层 */
+.scene-effects {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  pointer-events: none;
+  z-index: 10;
+  overflow: hidden;
+}
+.butterfly {
+  position: absolute;
+  font-size: 18px;
+  animation: butterflyFly 16s linear infinite;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,0.1));
+}
+.butterfly:nth-child(1) { top: 30%; left: 0; animation-duration: 18s; }
+.butterfly:nth-child(2) { top: 55%; left: 0; animation-duration: 22s; animation-delay: -8s; font-size: 14px; opacity: 0.8; }
+@keyframes butterflyFly {
+  0% { transform: translate(0, 0) scaleX(1); }
+  20% { transform: translate(30%, -20px) scaleX(1); }
+  40% { transform: translate(60%, 10px) scaleX(-1); }
+  60% { transform: translate(80%, -15px) scaleX(1); }
+  80% { transform: translate(95%, 5px) scaleX(-1); }
+  100% { transform: translate(110%, 0) scaleX(1); }
+}
+
+.petal {
+  position: absolute;
+  font-size: 12px;
+  top: -20px;
+  animation: petalFall linear infinite;
+  opacity: 0.8;
+}
+.petal:nth-child(3) { left: 20%; animation-duration: 12s; animation-delay: 0s; }
+.petal:nth-child(4) { left: 50%; animation-duration: 14s; animation-delay: -4s; }
+.petal:nth-child(5) { left: 75%; animation-duration: 11s; animation-delay: -7s; }
+.petal:nth-child(6) { left: 35%; animation-duration: 15s; animation-delay: -2s; }
+@keyframes petalFall {
+  0% { transform: translate(0, 0) rotate(0); opacity: 0; }
+  10% { opacity: 0.8; }
+  90% { opacity: 0.8; }
+  100% { transform: translate(40px, 600px) rotate(360deg); opacity: 0; }
+}
+
+.farm-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  max-width: 360px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* ========== 升级进度面板（木牌） ========== */
+.level-panel {
+  position: relative;
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: linear-gradient(180deg, #FAF0DC 0%, #E8D8B8 100%);
+  border: 2px solid #8B6F50;
+  border-radius: 6px;
+  max-width: 360px;
+  width: 100%;
+  font-size: 12px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.15), inset 0 1px 0 rgba(255,255,255,0.3);
+}
+/* 木牌上的两个钉子 */
+.level-panel::before, .level-panel::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  width: 6px; height: 6px;
+  background: radial-gradient(circle, #5A4A30 40%, #2C2A28 100%);
+  border-radius: 50%;
+  box-shadow: 0 1px 1px rgba(0,0,0,0.2);
+}
+.level-panel::before { left: 8px; }
+.level-panel::after { right: 8px; }
+.level-panel__title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.level-panel__lv { font-weight: 600; color: #6B5238; }
+.level-panel__next { color: #8B6F50; font-size: 11px; }
+.level-panel__bar {
+  height: 8px;
+  background: rgba(139, 111, 80, 0.2);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 6px;
+  border: 1px solid rgba(139, 111, 80, 0.3);
+}
+.level-panel__fill {
+  height: 100%;
+  background: linear-gradient(90deg, #A8C5A0 0%, #8FB187 100%);
+  border-radius: 3px;
+  transition: width 0.4s;
+}
+.level-panel__unlock {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 11px;
+  color: #5A4A30;
+  align-items: center;
+}
+.level-panel__unlock-icon { font-size: 14px; }
+.level-panel__max {
+  text-align: center;
+  color: #C68B6F;
+  font-weight: 500;
+}
+
+/* Plot */
+.plot {
+  aspect-ratio: 1;
+  background: linear-gradient(180deg, #B89A75 0%, #A08060 30%, #8B6F50 100%);
+  border: 2px solid #5A4A30;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.2s;
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.2),
+    inset 0 -4px 8px rgba(0,0,0,0.15),
+    0 2px 4px rgba(0,0,0,0.1);
+  overflow: visible;
+}
+.plot:hover { transform: translateY(-2px); box-shadow: inset 0 2px 0 rgba(255,255,255,0.2), inset 0 -4px 8px rgba(0,0,0,0.15), 0 4px 12px rgba(0,0,0,0.15); }
+.plot--locked {
+  background: linear-gradient(180deg, #6B5A45 0%, #5A4A38 50%, #4A3A2A 100%);
+  border-color: #3A2A1A;
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.plot--locked:hover { transform: none; box-shadow: inset 0 2px 0 rgba(255,255,255,0.1), inset 0 -4px 8px rgba(0,0,0,0.2); }
+.plot--mature { animation: plotGlow 2s ease-in-out infinite; }
+@keyframes plotGlow {
+  0%, 100% { box-shadow: inset 0 -4px 8px rgba(0,0,0,0.08), 0 0 0 0 rgba(245, 215, 122, 0); }
+  50% { box-shadow: inset 0 -4px 8px rgba(0,0,0,0.08), 0 0 0 4px rgba(245, 215, 122, 0.3); }
+}
+.plot--ready-to-plant {
+  background: linear-gradient(135deg, #D4E2C5 0%, #B8C8A0 100%);
+  border-color: #8FB187;
+  animation: readyPulse 1.5s ease-in-out infinite;
+}
+@keyframes readyPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+
+.plot__crop {
+  font-size: 40px;
+  line-height: 1;
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,0.1));
+  transition: transform 0.3s;
+}
+.plot--mature .plot__crop { animation: cropBounce 1.5s ease-in-out infinite; }
+@keyframes cropBounce {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-3px) scale(1.05); }
+}
+
+.plot__lock { font-size: 24px; color: #7A7268; }
+.plot__empty { font-size: 24px; color: #6B8B5F; opacity: 0.5; font-weight: 300; }
+
+/* 草丝装饰 - 地块四角 */
+.plot__grass {
+  position: absolute;
+  width: 8px; height: 8px;
+  pointer-events: none;
+  z-index: 1;
+}
+.plot__grass--tl { top: -2px; left: -2px; }
+.plot__grass--tr { top: -2px; right: -2px; }
+.plot__grass--bl { bottom: -2px; left: -2px; }
+.plot__grass--br { bottom: -2px; right: -2px; }
+.plot__grass::before, .plot__grass::after {
+  content: '';
+  position: absolute;
+  width: 2px;
+  background: #6B8B5F;
+  border-radius: 2px 2px 0 0;
+}
+.plot__grass::before { height: 8px; bottom: 0; left: 0; transform: rotate(-15deg); }
+.plot__grass::after { height: 6px; bottom: 0; left: 4px; transform: rotate(10deg); }
+
+.plot__progress {
+  position: absolute;
+  bottom: 4px; left: 6px; right: 6px;
+  height: 4px;
+  background: rgba(0,0,0,0.15);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.plot__progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #A8C5A0 0%, #8FB187 100%);
+  border-radius: 2px;
+  transition: width 0.3s;
+}
+.plot__progress-fill--mature { background: linear-gradient(90deg, #F5D77A 0%, #E8B8A0 100%); }
+
+.plot__status {
+  position: absolute;
+  top: 4px; right: 4px;
+  display: flex;
+  gap: 2px;
+  font-size: 14px;
+}
+.plot__status-icon {
+  width: 20px; height: 20px;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255, 255, 255, 0.85);
+  border-radius: 50%;
+  font-size: 12px;
+}
+.plot__status-icon--pest { animation: pestWiggle 0.5s infinite; }
+@keyframes pestWiggle {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-8deg); }
+  75% { transform: rotate(8deg); }
+}
+
+/* ========== 操作动画特效 ========== */
+.farm-fx {
+  position: fixed;
+  pointer-events: none;
+  z-index: 40;
+  overflow: hidden;
+  border-radius: 12px;
+}
+.farm-fx--water { background: radial-gradient(circle at 50% 30%, rgba(168, 197, 200, 0.3) 0%, transparent 60%); }
+.farm-fx--fertilize { background: radial-gradient(circle at 50% 50%, rgba(245, 215, 122, 0.35) 0%, transparent 65%); }
+.farm-fx--remove { background: rgba(180, 150, 120, 0.2); }
+.farm-fx--harvest { background: radial-gradient(circle at 50% 50%, rgba(245, 215, 122, 0.4) 0%, transparent 60%); }
+.farm-fx--plant { background: radial-gradient(circle at 50% 70%, rgba(180, 150, 120, 0.25) 0%, transparent 60%); }
+
+/* 浇水：水滴下落 */
+.water-drop {
+  position: absolute;
+  top: -16px;
+  width: 6px; height: 10px;
+  background: linear-gradient(180deg, #B0D4E0 0%, #6BA8C8 100%);
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  animation: dropFall 0.7s ease-in forwards;
+  box-shadow: 0 1px 2px rgba(107, 168, 200, 0.3);
+}
+@keyframes dropFall {
+  0% { transform: translateY(0) scale(1); opacity: 0; }
+  10% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translateY(120px) scale(1.1); opacity: 0; }
+}
+
+/* 浇水后的湿痕 */
+.wet-mark {
+  position: absolute;
+  bottom: 20%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 60%;
+  height: 4px;
+  background: rgba(107, 168, 200, 0.4);
+  border-radius: 50%;
+  animation: wetMark 0.8s ease-out forwards;
+}
+@keyframes wetMark {
+  0% { transform: translateX(-50%) scaleX(0); opacity: 0; }
+  30% { transform: translateX(-50%) scaleX(1); opacity: 1; }
+  100% { transform: translateX(-50%) scaleX(1.2); opacity: 0; }
+}
+
+/* 施肥：星星上升 */
+.sparkle {
+  position: absolute;
+  font-size: 16px;
+  pointer-events: none;
+  animation: sparkleRise 1.2s ease-out forwards;
+}
+@keyframes sparkleRise {
+  0% { transform: translate(0, 0) scale(0) rotate(0); opacity: 0; }
+  20% { transform: translate(0, -8px) scale(1.3) rotate(60deg); opacity: 1; }
+  100% { transform: translate(var(--dx, 0), -70px) scale(0.3) rotate(var(--rot, 180deg)); opacity: 0; }
+}
+.sparkle-center {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 36px;
+  animation: sparkleCenter 0.7s ease-out forwards;
+}
+@keyframes sparkleCenter {
+  0% { transform: translate(-50%, -50%) scale(0) rotate(0); opacity: 0; }
+  40% { transform: translate(-50%, -50%) scale(1.4) rotate(180deg); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(0) rotate(360deg); opacity: 0; }
+}
+
+/* 铲除：灰尘爆开 */
+.dust-cloud {
+  position: absolute;
+  top: 50%; left: 50%;
+  font-size: 48px;
+  animation: dustPuff 0.8s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes dustPuff {
+  0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+  20% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+  60% { transform: translate(-50%, -50%) scale(1.8); opacity: 0.8; }
+  100% { transform: translate(-50%, -50%) scale(2.2); opacity: 0; }
+}
+.dust-particle {
+  position: absolute;
+  top: 50%; left: 50%;
+  width: 8px; height: 8px;
+  background: #C4B49A;
+  border-radius: 50%;
+  animation: dustFly 0.8s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes dustFly {
+  0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, 0px))) scale(0.3); opacity: 0; }
+}
+
+/* 收获：闪光 */
+.harvest-burst {
+  position: absolute;
+  top: 50%; left: 50%;
+  font-size: 32px;
+  animation: harvestPop 0.7s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes harvestPop {
+  0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+  30% { transform: translate(-50%, -50%) scale(1.4); opacity: 1; }
+  70% { transform: translate(-50%, -80%) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -120%) scale(0.5); opacity: 0; }
+}
+.harvest-rays {
+  position: absolute;
+  top: 50%; left: 50%;
+  font-size: 24px;
+  pointer-events: none;
+  animation: harvestRay 0.8s ease-out forwards;
+}
+@keyframes harvestRay {
+  0% { transform: translate(-50%, -50%) scale(0) rotate(0); opacity: 0; }
+  40% { transform: translate(-50%, -50%) scale(1.2) rotate(180deg); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1.5) rotate(360deg); opacity: 0; }
+}
+
+/* 种植：种子下落 + 入土 */
+.plant-seed {
+  position: absolute;
+  top: -30px;
+  left: 50%;
+  font-size: 20px;
+  animation: seedDrop 0.5s cubic-bezier(0.55, 0.06, 0.68, 0.19) forwards;
+}
+@keyframes seedDrop {
+  0% { transform: translate(-50%, 0) rotate(0); opacity: 0; }
+  20% { opacity: 1; }
+  60% { transform: translate(-50%, 50px) rotate(180deg); }
+  85% { transform: translate(-50%, 70px) rotate(360deg) scale(0.8); }
+  100% { transform: translate(-50%, 75px) rotate(380deg) scale(0); opacity: 0; }
+}
+.plant-soil {
+  position: absolute;
+  top: 60%;
+  left: 50%;
+  width: 5px; height: 5px;
+  background: #8B6F50;
+  border-radius: 50%;
+  animation: soilFly 0.5s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes soilFly {
+  0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, 0px))) scale(0.3); opacity: 0; }
+}
+
+/* 整地抖动 */
+.plot--shake { animation: plotShake 0.3s; }
+@keyframes plotShake {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-3px, 1px); }
+  40% { transform: translate(3px, -1px); }
+  60% { transform: translate(-2px, 2px); }
+  80% { transform: translate(2px, -2px); }
+}
+
+/* 浇水整地反馈 */
+.plot--watered-flash {
+  animation: plotWaterFlash 0.6s;
+}
+@keyframes plotWaterFlash {
+  0% { background: linear-gradient(135deg, #D4C5A9 0%, #C4B49A 100%); }
+  30% { background: linear-gradient(135deg, #B0C8C8 0%, #8AA8A8 100%); }
+  100% { background: linear-gradient(135deg, #D4C5A9 0%, #C4B49A 100%); }
+}
+
+/* 施肥整地反馈 */
+.plot--fertilized-flash {
+  animation: plotFertFlash 0.6s;
+}
+@keyframes plotFertFlash {
+  0% { box-shadow: inset 0 -4px 8px rgba(0,0,0,0.08), 0 0 0 0 rgba(245, 215, 122, 0); }
+  40% { box-shadow: inset 0 -4px 8px rgba(0,0,0,0.08), 0 0 0 6px rgba(245, 215, 122, 0.5); }
+  100% { box-shadow: inset 0 -4px 8px rgba(0,0,0,0.08), 0 0 0 0 rgba(245, 215, 122, 0); }
+}
+
+/* Shop - 市场摊位风格 */
+.farm-shop {
+  position: relative;
+  z-index: 5;
+  margin-top: 10px;
+  padding: 16px 12px 12px;
+  background: linear-gradient(180deg, #C8A878 0%, #B89878 50%, #A88868 100%);
+  border: 2px solid #8B6F50;
+  border-radius: 8px;
+  flex-shrink: 0;
+  max-width: 600px;
+  width: 100%;
+  margin-left: auto; margin-right: auto;
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.15),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+/* 摊位雨棚条纹 */
+.farm-shop::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 8px;
+  background-image: linear-gradient(135deg,
+    #E8B8A0 0%, #E8B8A0 20%, transparent 20%, transparent 40%,
+    #E8B8A0 40%, #E8B8A0 60%, transparent 60%, transparent 80%,
+    #E8B8A0 80%, #E8B8A0 100%);
+  background-size: 30px 8px;
+  border-radius: 6px 6px 0 0;
+}
+/* 摊位两侧的支撑柱 */
+.farm-shop::after {
+  content: '';
+  position: absolute;
+  top: -4px; bottom: -4px;
+  left: 8px; width: 6px;
+  background: linear-gradient(180deg, #6B5238 0%, #4A3A28 100%);
+  border-radius: 2px;
+  box-shadow: calc(100% - 6px + 100vw - 16px) 0 0 #6B5238;
+  /* 这条 box-shadow 复杂，改用伪元素实现 */
+}
+/* 用一个独立的支撑柱元素 */
+.farm-shop-stand {
+  position: absolute;
+  top: 0; bottom: 0;
+  width: 8px;
+  background: linear-gradient(180deg, #6B5238 0%, #4A3A28 100%);
+  border-radius: 2px;
+  z-index: 1;
+}
+.farm-shop-stand--left { left: -10px; }
+.farm-shop-stand--right { right: -10px; }
+.shop-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 10px;
+  background: rgba(0,0,0,0.15);
+  padding: 3px;
+  border-radius: 8px;
+  position: relative;
+  z-index: 2;
+}
+.shop-tab {
+  flex: 1;
+  padding: 6px 8px;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  font-size: 12px;
+  font-family: inherit;
+  color: rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.shop-tab--active { background: #FAF7F2; color: #5A4A30; box-shadow: 0 1px 3px rgba(0,0,0,0.2); font-weight: 500; }
+.shop-label { font-size: 11px; color: rgba(255, 255, 255, 0.8); text-align: center; margin-bottom: 6px; position: relative; z-index: 2; }
+.shop-list {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px;
+  scrollbar-width: thin;
+  min-height: 76px;
+}
+.shop-list::-webkit-scrollbar { height: 4px; }
+.shop-list::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.1); border-radius: 2px; }
+.shop-empty {
+  flex: 1;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; color: #B5ADA1;
+  font-style: italic;
+}
+.shop-item {
+  display: flex; flex-direction: column;
+  align-items: center; gap: 2px;
+  padding: 8px 6px;
+  min-width: 70px;
+  background: linear-gradient(180deg, #FAF7F2 0%, #E8E2D2 100%);
+  border: 1px solid rgba(0,0,0,0.15);
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: inherit;
+  color: #3A3833;
+  transition: all 0.15s;
+  flex-shrink: 0;
+  position: relative;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+}
+.shop-item:hover:not(:disabled) { background: linear-gradient(180deg, #FFFFFF 0%, #F2EFE6 100%); transform: translateY(-2px); box-shadow: 0 4px 8px rgba(0,0,0,0.15); }
+.shop-item:disabled { opacity: 0.4; cursor: not-allowed; }
+.shop-item__icon { font-size: 24px; }
+.shop-item__name { font-size: 11px; font-weight: 500; }
+.shop-item__cost { font-size: 10px; color: #C68B6F; font-weight: 600; }
+.shop-item__count {
+  position: absolute;
+  top: -4px; right: -4px;
+  min-width: 18px; height: 18px;
+  padding: 0 5px;
+  background: #A8C5A0;
+  color: white;
+  border-radius: 9px;
+  font-size: 10px;
+  font-weight: 600;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+
+/* Modal */
+.modal {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.4);
+  backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 50;
+  padding: 20px;
+}
+.modal[hidden] { display: none; }
+.modal__box {
+  position: relative;
+  background:
+    repeating-linear-gradient(180deg, #FAF0DC 0px, #FAF0DC 18px, #F0E0C0 18px, #F0E0C0 19px),
+    #FAF0DC;
+  border: 3px solid #8B6F50;
+  border-radius: 6px;
+  padding: 24px 20px 20px;
+  max-width: 400px;
+  width: 100%;
+  box-shadow:
+    0 10px 30px rgba(0,0,0,0.3),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+  animation: modalIn 0.3s;
+  max-height: 85vh;
+  overflow-y: auto;
+}
+.modal__box::before {
+  content: '';
+  position: absolute;
+  top: -3px; left: 16px; right: 16px;
+  height: 8px;
+  background: linear-gradient(180deg, #C68B6F 0%, #8B5A40 100%);
+  border-radius: 4px 4px 0 0;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+@keyframes modalIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+.modal__title { font-size: 16px; font-weight: 600; margin-bottom: 12px; text-align: center; color: #5A4A30; }
+.modal__info {
+  padding: 10px;
+  background: rgba(0,0,0,0.03);
+  border-radius: 8px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  text-align: center;
+  color: #5A4A30;
+  line-height: 1.6;
+}
+.modal__crop-icon { font-size: 32px; display: block; margin-bottom: 4px; }
+.modal__section-title {
+  font-size: 11px; color: #7A7268; text-transform: uppercase;
+  letter-spacing: 1px; margin: 12px 0 8px; font-weight: 500;
+}
+.modal__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.modal__btn {
+  padding: 10px 12px;
+  background: white;
+  border: 1px solid rgba(0,0,0,0.1);
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+  font-family: inherit;
+  color: #3A3833;
+  transition: all 0.15s;
+  display: flex; align-items: center; justify-content: center; gap: 4px;
+}
+.modal__btn:hover { background: #F2EFE6; transform: translateY(-1px); }
+.modal__btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+.modal__btn--primary { background: #A8C5A0; color: white; border-color: #A8C5A0; }
+.modal__btn--primary:hover { background: #8FB187; }
+.modal__btn--warning { background: #F5D77A; color: #5A4A20; border-color: #F5D77A; }
+.modal__btn--warning:hover { background: #E8C56A; }
+.modal__btn--danger { background: #E8B8A0; color: #5A2A20; border-color: #E8B8A0; }
+.modal__btn--danger:hover { background: #D49E87; }
+.modal__btn--full { grid-column: 1 / -1; }
+.modal__close {
+  margin-top: 12px;
+  width: 100%;
+  padding: 8px;
+  background: transparent;
+  border: 1px solid rgba(0,0,0,0.1);
+  border-radius: 8px;
+  font-size: 12px;
+  color: #7A7268;
+  cursor: pointer;
+  font-family: inherit;
+}
+.modal__close:hover { color: #3A3833; }
+
+/* 选择种子网格 */
+.seed-select-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+.seed-select {
+  display: flex; flex-direction: column;
+  align-items: center; gap: 2px;
+  padding: 10px 6px;
+  background: rgba(255,255,255,0.6);
+  border: 1px solid rgba(0,0,0,0.05);
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: inherit;
+  color: #3A3833;
+  transition: all 0.15s;
+}
+.seed-select:hover:not(:disabled) { background: white; transform: translateY(-1px); }
+.seed-select:disabled { opacity: 0.3; cursor: not-allowed; }
+.seed-select__icon { font-size: 24px; }
+.seed-select__name { font-size: 11px; }
+.seed-select__count { font-size: 10px; color: #A8C5A0; font-weight: 600; }
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 30px; left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: rgba(58, 56, 51, 0.92);
+  color: #F2EFE6;
+  padding: 10px 18px;
+  border-radius: 8px;
+  font-size: 13px;
+  opacity: 0;
+  transition: all 0.3s;
+  z-index: 100;
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+.toast--show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* Offline banner */
+.offline-banner {
+  position: fixed;
+  top: 80px; left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(135deg, #A8C5A0 0%, #8FB187 100%);
+  color: white;
+  padding: 12px 20px;
+  border-radius: 12px;
+  font-size: 13px;
+  z-index: 60;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+  animation: bannerIn 0.5s cubic-bezier(0.34, 1.4, 0.64, 1);
+  cursor: pointer;
+  max-width: 360px;
+}
+@keyframes bannerIn {
+  from { opacity: 0; transform: translateX(-50%) translateY(-30px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+.offline-banner__title { font-weight: 600; margin-bottom: 4px; }
+.offline-banner__msg { font-size: 12px; opacity: 0.95; }
+
+/* Settings */
+.settings-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 0;
+  font-size: 13px;
+}
+.settings-row + .settings-row { border-top: 1px solid rgba(0,0,0,0.05); }
+.toggle {
+  width: 40px; height: 22px;
+  background: #D4C5A9;
+  border-radius: 11px;
+  position: relative;
+  cursor: pointer;
+  transition: background 0.2s;
+  border: none;
+  padding: 0;
+}
+.toggle--on { background: #A8C5A0; }
+.toggle::after {
+  content: '';
+  position: absolute;
+  top: 2px; left: 2px;
+  width: 18px; height: 18px;
+  background: white;
+  border-radius: 50%;
+  transition: transform 0.2s;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+.toggle--on::after { transform: translateX(18px); }
+
+/* Start screen */
+.start-screen {
+  position: fixed; inset: 0;
+  background: linear-gradient(180deg, #F2EFE6 0%, #E8E2D2 100%);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  z-index: 200;
+  padding: 24px;
+  text-align: center;
+  overflow-y: auto;
+}
+.start-screen[hidden] { display: none; }
+.start-emoji { font-size: 72px; margin-bottom: 12px; }
+.start-title {
+  font-size: 28px; font-weight: 600;
+  color: #5A4A30; margin-bottom: 8px;
+  letter-spacing: -0.5px;
+}
+.start-subtitle {
+  font-size: 14px; color: #7A7268;
+  margin-bottom: 20px; line-height: 1.6;
+  max-width: 500px;
+}
+.start-section {
+  max-width: 560px;
+  width: 100%;
+  text-align: left;
+  margin-bottom: 16px;
+  padding: 16px;
+  background: rgba(255,255,255,0.6);
+  border-radius: 12px;
+}
+.start-section__title {
+  font-size: 13px;
+  color: #8FB187;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.start-section__body {
+  font-size: 13px;
+  color: #3A3833;
+  line-height: 1.7;
+}
+.start-section__body p { margin-bottom: 6px; }
+.start-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.start-tag {
+  font-size: 11px;
+  padding: 3px 8px;
+  background: #F2EFE6;
+  border-radius: 8px;
+  color: #5A4A30;
+}
+.start-btn {
+  margin-top: 12px;
+  padding: 14px 36px;
+  background: linear-gradient(135deg, #A8C5A0 0%, #8FB187 100%);
+  color: white;
+  font-size: 15px;
+  font-weight: 600;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  font-family: inherit;
+  box-shadow: 0 4px 12px rgba(168, 197, 160, 0.4);
+  transition: all 0.2s;
+}
+.start-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(143, 177, 135, 0.5); }
+</style>
+</head>
+<body>
+<div class="farm-app">
+  <!-- Header -->
+  <div class="farm-header">
+    <div class="farm-stats">
+      <div class="farm-stat farm-stat--coins">💰 <strong id="stat-coins">0</strong></div>
+      <div class="farm-stat farm-stat--seed">🌰 <strong id="stat-seeds">0</strong></div>
+      <div class="farm-stat farm-stat--crop">🥬 <strong id="stat-crops">0</strong></div>
+      <div class="farm-stat farm-stat--level">📈 Lv.<strong id="stat-level">1</strong></div>
+    </div>
+    <div class="farm-header-actions">
+      <button class="farm-icon-btn" id="btn-bag" title="背包">🎒<span class="farm-icon-btn__badge" id="bag-badge" hidden>0</span></button>
+      <button class="farm-icon-btn" id="btn-settings" title="设置">⚙️</button>
+    </div>
+  </div>
+
+  <!-- Main: Farm Scene -->
+  <div class="farm-main">
+    <div class="farm-scene">
+      <!-- 天空 -->
+      <div class="scene-sky">
+        <div class="scene-sun"></div>
+        <div class="scene-cloud cloud--1"></div>
+        <div class="scene-cloud cloud--2"></div>
+        <div class="scene-cloud cloud--3"></div>
+        <div class="scene-bird bird--1">🕊</div>
+        <div class="scene-bird bird--2">🕊</div>
+      </div>
+      <!-- 远山 -->
+      <div class="scene-mountains">
+        <div class="mountain mountain--1"></div>
+        <div class="mountain mountain--2"></div>
+        <div class="mountain mountain--3"></div>
+      </div>
+      <!-- 远树 -->
+      <div class="scene-pines">
+        <div class="pine pine--1"></div>
+        <div class="pine pine--2"></div>
+        <div class="pine pine--3"></div>
+        <div class="pine pine--4"></div>
+        <div class="pine pine--5"></div>
+      </div>
+      <!-- 农舍 -->
+      <div class="scene-house">
+        <div class="house-chimney"></div>
+        <div class="house-roof"></div>
+        <div class="house-body">
+          <div class="house-window"></div>
+          <div class="house-door"></div>
+        </div>
+        <div class="house-smoke">💨</div>
+      </div>
+      <!-- 风车 -->
+      <div class="scene-windmill">
+        <div class="windmill-tower"></div>
+        <div class="windmill-blades">
+          <div class="blade"></div>
+          <div class="blade"></div>
+          <div class="blade"></div>
+          <div class="blade"></div>
+        </div>
+      </div>
+      <!-- 丘陵 -->
+      <div class="scene-hills">
+        <div class="hill hill--1"></div>
+        <div class="hill hill--2"></div>
+        <div class="hill hill--3"></div>
+      </div>
+      <!-- 樱花树（农场周围） -->
+      <div class="scene-cherry cherry--tl">🌸</div>
+      <div class="scene-cherry cherry--tr">🌸</div>
+      <div class="scene-cherry cherry--bl">🌸</div>
+      <div class="scene-cherry cherry--br">🌸</div>
+      <!-- 道具 -->
+      <div class="prop prop-mailbox">📮<div class="prop-label">时光农场</div></div>
+      <div class="prop prop-umbrella">⛱️</div>
+      <div class="prop prop-dog">🐕</div>
+      <div class="prop prop-mushroom">🍄</div>
+      <div class="prop prop-pine-small">🌲</div>
+      <!-- 路径 -->
+      <div class="scene-path"></div>
+      <!-- 农场网格 -->
+      <div class="farm-grid" id="farm-grid"></div>
+      <!-- 升级面板 -->
+      <div class="level-panel" id="level-panel"></div>
+      <!-- 河流 -->
+      <div class="scene-river">
+        <div class="water-ripple"></div>
+        <div class="water-ripple"></div>
+        <div class="water-ripple"></div>
+      </div>
+      <!-- 动态效果层（蝴蝶/飘落花瓣） -->
+      <div class="scene-effects">
+        <div class="butterfly">🦋</div>
+        <div class="butterfly">🦋</div>
+        <div class="petal">🌸</div>
+        <div class="petal">🌸</div>
+        <div class="petal">🌸</div>
+        <div class="petal">🌸</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shop - 市场摊位 -->
+  <div class="farm-shop">
+    <div class="farm-shop-stand farm-shop-stand--left"></div>
+    <div class="farm-shop-stand farm-shop-stand--right"></div>
+    <div class="shop-tabs">
+      <button class="shop-tab shop-tab--active" data-tab="buy">🛒 购买种子</button>
+      <button class="shop-tab" data-tab="sell">💰 出售作物</button>
+    </div>
+    <div class="shop-list" id="shop-list"></div>
+  </div>
+</div>
+
+<!-- Plot Action Modal -->
+<div class="modal" id="plot-modal" hidden>
+  <div class="modal__box">
+    <h3 class="modal__title" id="modal-title">地块操作</h3>
+    <div class="modal__info" id="modal-info"></div>
+    <div class="modal__actions" id="modal-actions"></div>
+    <button class="modal__close" id="modal-close">关闭</button>
+  </div>
+</div>
+
+<!-- 选择种子 Modal -->
+<div class="modal" id="seed-modal" hidden>
+  <div class="modal__box">
+    <h3 class="modal__title">🌱 选择要种植的种子</h3>
+    <div class="modal__info" id="seed-info">从你的种子库存里选一个种下去</div>
+    <div class="seed-select-grid" id="seed-grid"></div>
+    <button class="modal__close" id="seed-close">取消</button>
+  </div>
+</div>
+
+<!-- 背包 Modal -->
+<div class="modal" id="bag-modal" hidden>
+  <div class="modal__box">
+    <h3 class="modal__title">🎒 我的背包</h3>
+    <div class="modal__section-title">🌰 种子库存（点击使用到空地）</div>
+    <div class="seed-select-grid" id="bag-seeds"></div>
+    <div class="modal__section-title">🥬 收获库存（点击出售换钱）</div>
+    <div class="seed-select-grid" id="bag-crops"></div>
+    <button class="modal__close" id="bag-close">关闭</button>
+  </div>
+</div>
+
+<!-- Settings -->
+<div class="modal" id="settings-modal" hidden>
+  <div class="modal__box">
+    <h3 class="modal__title">⚙️ 设置</h3>
+    <div class="settings-row">
+      <span>声音</span>
+      <button class="toggle" id="toggle-sound"></button>
+    </div>
+    <div class="settings-row">
+      <span>背景动画</span>
+      <button class="toggle toggle--on" id="toggle-anim"></button>
+    </div>
+    <div class="settings-row">
+      <span>重置存档</span>
+      <button class="modal__btn modal__btn--danger" id="btn-reset" style="padding:4px 10px;font-size:11px">清空重来</button>
+    </div>
+    <button class="modal__close" id="settings-close">关闭</button>
+  </div>
+</div>
+
+<!-- Offline Banner -->
+<div class="offline-banner" id="offline-banner" hidden>
+  <div class="offline-banner__title">🌱 欢迎回来！</div>
+  <div class="offline-banner__msg" id="offline-msg">你不在的时候，小苗们也没偷懒</div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Start Screen -->
+<div class="start-screen" id="start-screen">
+  <div class="start-emoji">🌱</div>
+  <h1 class="start-title">摸鱼小农夫</h1>
+  <p class="start-subtitle">上班族的桌面菜园 · 佛系放置 · 治愈解压</p>
+
+  <div class="start-section">
+    <div class="start-section__title">🍅 完整游戏介绍</div>
+    <div class="start-section__body">
+      <p>在工位上拥有自己的小菜园，是种什么体验？</p>
+      <p>《摸鱼小农夫》是一款纯佛系放置种菜小游戏。在<strong>商店</strong>买种子，种子进<strong>库存</strong>，点空地把种子种下去。看着小苗破土、发芽、长大、结果，<strong>收获进库存</strong>，再回到<strong>商店</strong>卖掉换钱。</p>
+      <p>完整的买卖经济 + 9 块地 + 12 种蔬果。忙了？关掉浏览器去开会，作物照样按真实时间生长。回来打开背包看看，几株已经成熟可以出售了。</p>
+      <p>整个画面低饱和度、柔光柔和，默认静音无打扰，安静地躺在你桌面角落里。这大概是最适合上班族的游戏——<strong>不抢眼、不上瘾、不焦虑</strong>。</p>
+    </div>
+  </div>
+
+  <div class="start-section">
+    <div class="start-section__title">✨ 核心亮点</div>
+    <div class="start-section__body">
+      <div class="start-tags">
+        <span class="start-tag">🛒 完整买卖经济</span>
+        <span class="start-tag">🌰 种子库存管理</span>
+        <span class="start-tag">💧 离线成长</span>
+        <span class="start-tag">🎯 碎片化</span>
+        <span class="start-tag">🎨 低饱和治愈</span>
+        <span class="start-tag">🔇 默认静音</span>
+        <span class="start-tag">🐛 偶发虫害</span>
+        <span class="start-tag">📈 12 种作物</span>
+        <span class="start-tag">🚫 无广告无内购</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="start-section">
+    <div class="start-section__title">👥 适合人群</div>
+    <div class="start-section__body">
+      <p>✅ 想在工作间隙偷闲 5 分钟的上班族</p>
+      <p>✅ 喜欢养成 / 放置 / 佛系游戏</p>
+      <p>✅ 不喜欢竞技、压力、快节奏</p>
+      <p>✅ 想要一个安静躺着也能玩的小游戏</p>
+      <p>✅ 怀念 QQ 农场 / 开心农场的打工人</p>
+    </div>
+  </div>
+
+  <button class="start-btn" id="start-btn">🚜 开荒种地</button>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+
+/* ============================================
+   作物数据
+   ============================================ */
+const CROPS = {
+  carrot:    { name: '胡萝卜', icon: '🥕', seed: '🌰', time: 60,  buy: 5,  sell: 5,  xp: 3 },
+  cabbage:   { name: '白菜',   icon: '🥬', seed: '🌰', time: 90,  buy: 8,  sell: 8,  xp: 5 },
+  corn:      { name: '玉米',   icon: '🌽', seed: '🌰', time: 120, buy: 12, sell: 12, xp: 8 },
+  tomato:    { name: '番茄',   icon: '🍅', seed: '🌰', time: 180, buy: 20, sell: 20, xp: 13 },
+  eggplant:  { name: '茄子',   icon: '🍆', seed: '🌰', time: 240, buy: 28, sell: 28, xp: 18 },
+  pepper:    { name: '辣椒',   icon: '🌶️', seed: '🌰', time: 300, buy: 38, sell: 38, xp: 25 },
+  strawberry:{ name: '草莓',   icon: '🍓', seed: '🌰', time: 360, buy: 50, sell: 50, xp: 33 },
+  pumpkin:   { name: '南瓜',   icon: '🎃', seed: '🌰', time: 420, buy: 65, sell: 65, xp: 43 },
+  sunflower: { name: '向日葵', icon: '🌻', seed: '🌰', time: 480, buy: 80, sell: 80, xp: 53 },
+  grape:     { name: '葡萄',   icon: '🍇', seed: '🌰', time: 540, buy: 100,sell: 100,xp: 65 },
+  watermelon:{ name: '西瓜',   icon: '🍉', seed: '🌰', time: 600, buy: 130,sell: 130,xp: 85 },
+  goldapple: { name: '金苹果', icon: '🍎', seed: '🌰', time: 720, buy: 200,sell: 200,xp: 130 },
+};
+
+const CROP_ORDER = ['carrot','cabbage','corn','tomato','eggplant','pepper','strawberry','pumpkin','sunflower','grape','watermelon','goldapple'];
+
+const LEVELS = [
+  { lv: 1,  xp: 0,    plots: 1, unlocks: ['carrot'] },
+  { lv: 2,  xp: 30,   plots: 2, unlocks: ['cabbage'] },
+  { lv: 3,  xp: 80,   plots: 3, unlocks: ['corn'] },
+  { lv: 4,  xp: 160,  plots: 4, unlocks: ['tomato'] },
+  { lv: 5,  xp: 280,  plots: 5, unlocks: ['eggplant'] },
+  { lv: 6,  xp: 440,  plots: 6, unlocks: ['pepper'] },
+  { lv: 7,  xp: 640,  plots: 7, unlocks: ['strawberry'] },
+  { lv: 8,  xp: 880,  plots: 8, unlocks: ['pumpkin', 'sunflower'] },
+  { lv: 9,  xp: 1200, plots: 9, unlocks: ['grape', 'watermelon', 'goldapple'] },
+];
+
+function getLevelInfo(xp) {
+  let info = LEVELS[0];
+  let next = LEVELS[1] || null;
+  for (let i = 0; i < LEVELS.length; i++) {
+    if (xp >= LEVELS[i].xp) { info = LEVELS[i]; next = LEVELS[i+1] || null; }
+  }
+  return { current: info, next };
+}
+
+/* ============================================
+   状态
+   ============================================ */
+const SAVE_KEY = 'moyu_farm_v2';
+let state = {
+  coins: 50,           // 初始资金，能买 10 个胡萝卜种子
+  xp: 0,
+  plots: [null, null, null, null, null, null, null, null, null],
+  seedInv: {},         // { carrot: 3, cabbage: 1 }
+  cropInv: {},         // { carrot: 2, tomato: 1 }
+  shopTab: 'buy',
+  lastSaved: Date.now(),
+  settings: { sound: false, anim: true },
+};
+
+function newPlot(cropId) {
+  return {
+    crop: cropId,
+    plantedAt: Date.now(),
+    watered: true,
+    fertilized: false,
+    hasPest: false,
+    lastWaterAt: Date.now(),
+  };
+}
+
+function invCount(inv, id) { return inv[id] || 0; }
+function invTotal(inv) { return Object.values(inv).reduce((s, v) => s + v, 0); }
+function invAdd(inv, id, n = 1) { inv[id] = (inv[id] || 0) + n; }
+function invTake(inv, id, n = 1) {
+  inv[id] = (inv[id] || 0) - n;
+  if (inv[id] <= 0) delete inv[id];
+}
+
+/* ============================================
+   成长计算
+   ============================================ */
+function getPlotProgress(plot) {
+  if (!plot) return 0;
+  const baseTime = CROPS[plot.crop].time * 1000;
+  const fertBoost = plot.fertilized ? 0.7 : 1.0;
+  const waterPenalty = plot.watered ? 1.0 : 1.4;
+  const effective = baseTime * fertBoost * waterPenalty;
+  const elapsed = Date.now() - plot.plantedAt;
+  return Math.min(100, (elapsed / effective) * 100);
+}
+function isMature(plot) { return plot && getPlotProgress(plot) >= 100; }
+
+/* ============================================
+   渲染
+   ============================================ */
+function render() {
+  renderHeader();
+  renderLevelPanel();
+  renderGrid();
+  renderShop();
+}
+
+function renderHeader() {
+  $('#stat-coins').textContent = Math.floor(state.coins);
+  $('#stat-seeds').textContent = invTotal(state.seedInv);
+  $('#stat-crops').textContent = invTotal(state.cropInv);
+  const { current } = getLevelInfo(state.xp);
+  $('#stat-level').textContent = current.lv;
+  // 背包 badge：成熟 + 库存
+  const matureCount = state.plots.filter(p => p && isMature(p)).length;
+  const cropCount = invTotal(state.cropInv);
+  const bag = $('#bag-badge');
+  if (matureCount + cropCount > 0) {
+    bag.hidden = false;
+    bag.textContent = matureCount + cropCount;
+  } else {
+    bag.hidden = true;
+  }
+}
+
+function renderGrid() {
+  const { current } = getLevelInfo(state.xp);
+  const grid = $('#farm-grid');
+  grid.innerHTML = '';
+  for (let i = 0; i < 9; i++) {
+    const plot = state.plots[i];
+    const unlocked = i < current.plots;
+    const el = document.createElement('div');
+    el.className = 'plot';
+    // 地块四角的草丝装饰
+    el.innerHTML = `<div class="plot__grass plot__grass--tl"></div><div class="plot__grass plot__grass--tr"></div><div class="plot__grass plot__grass--bl"></div><div class="plot__grass plot__grass--br"></div>`;
+    if (!unlocked) {
+      el.classList.add('plot--locked');
+      el.innerHTML += `<div class="plot__lock">🔒</div>`;
+    } else if (!plot) {
+      el.innerHTML += `<div class="plot__empty">+</div>`;
+    } else {
+      const progress = getPlotProgress(plot);
+      const mature = progress >= 100;
+      if (mature) el.classList.add('plot--mature');
+      const crop = CROPS[plot.crop];
+      el.innerHTML = `
+        <div class="plot__crop">${crop.icon}</div>
+        <div class="plot__progress"><div class="plot__progress-fill ${mature ? 'plot__progress-fill--mature' : ''}" style="width:${progress}%"></div></div>
+        <div class="plot__status">
+          ${!plot.watered ? '<div class="plot__status-icon" title="缺水">⚠️</div>' : '<div class="plot__status-icon" title="已浇水">💧</div>'}
+          ${plot.hasPest ? '<div class="plot__status-icon plot__status-icon--pest" title="有虫">🐛</div>' : ''}
+        </div>
+      `;
+    }
+    el.addEventListener('click', () => onPlotClick(i));
+    grid.appendChild(el);
+  }
+}
+
+function renderLevelPanel() {
+  const { current, next } = getLevelInfo(state.xp);
+  const panel = $('#level-panel');
+  if (!next) {
+    panel.innerHTML = `<div class="level-panel__max">🎉 已达最高等级 Lv.${current.lv} · 9 块地 12 种作物全解锁</div>`;
+    return;
+  }
+  const progress = ((state.xp - current.xp) / (next.xp - current.xp)) * 100;
+  const need = next.xp - state.xp;
+  const newPlots = next.plots - current.plots;
+  const newSeeds = next.unlocks.filter(id => !current.unlocks.includes(id));
+  const plotStr = newPlots > 0 ? `<span>+${newPlots} 块地</span>` : '';
+  const seedStr = newSeeds.length > 0 ? newSeeds.map(id => `<span class="level-panel__unlock-icon">${CROPS[id].icon}</span>`).join('') : '';
+  panel.innerHTML = `
+    <div class="level-panel__title">
+      <span class="level-panel__lv">📈 Lv.${current.lv} → Lv.${next.lv}</span>
+      <span class="level-panel__next">还差 <strong>${need}</strong> 经验</span>
+    </div>
+    <div class="level-panel__bar">
+      <div class="level-panel__fill" style="width:${Math.min(100, progress)}%"></div>
+    </div>
+    <div class="level-panel__unlock">
+      <span>下级解锁：</span>
+      ${plotStr}
+      ${seedStr}
+    </div>
+  `;
+}
+
+function renderShop() {
+  const { current } = getLevelInfo(state.xp);
+  const shop = $('#shop-list');
+  shop.innerHTML = '';
+  if (state.shopTab === 'buy') {
+    // 购买：所有解锁的种子
+    let hasAny = false;
+    for (const id of CROP_ORDER) {
+      if (!current.unlocks.includes(id)) continue;
+      hasAny = true;
+      const crop = CROPS[id];
+      const owned = invCount(state.seedInv, id);
+      const btn = document.createElement('button');
+      btn.className = 'shop-item';
+      btn.innerHTML = `
+        <div class="shop-item__icon">${crop.icon}</div>
+        <div class="shop-item__name">${crop.name}</div>
+        <div class="shop-item__cost">$${crop.buy}</div>
+        ${owned > 0 ? `<div class="shop-item__count">×${owned}</div>` : ''}
+      `;
+      btn.disabled = state.coins < crop.buy;
+      btn.addEventListener('click', () => buySeed(id));
+      shop.appendChild(btn);
+    }
+    if (!hasAny) shop.innerHTML = '<div class="shop-empty">升级解锁更多种子</div>';
+  } else {
+    // 出售：库存里的作物
+    const entries = Object.entries(state.cropInv);
+    if (entries.length === 0) {
+      shop.innerHTML = '<div class="shop-empty">背包里还没有收获的作物</div>';
+      return;
+    }
+    for (const [id, count] of entries) {
+      const crop = CROPS[id];
+      const btn = document.createElement('button');
+      btn.className = 'shop-item';
+      btn.innerHTML = `
+        <div class="shop-item__icon">${crop.icon}</div>
+        <div class="shop-item__name">${crop.name}</div>
+        <div class="shop-item__cost">+$${crop.sell}</div>
+        <div class="shop-item__count">×${count}</div>
+      `;
+      btn.addEventListener('click', () => sellCrop(id));
+      shop.appendChild(btn);
+    }
+  }
+}
+
+/* ============================================
+   商店 Tab 切换
+   ============================================ */
+$$('.shop-tab').forEach(t => {
+  t.addEventListener('click', () => {
+    state.shopTab = t.dataset.tab;
+    $$('.shop-tab').forEach(x => x.classList.toggle('shop-tab--active', x === t));
+    renderShop();
+  });
+});
+
+/* ============================================
+   购买种子
+   ============================================ */
+function buySeed(cropId) {
+  const crop = CROPS[cropId];
+  if (state.coins < crop.buy) {
+    showToast(`💰 金币不够，需要 $${crop.buy}`);
+    return;
+  }
+  state.coins -= crop.buy;
+  invAdd(state.seedInv, cropId, 1);
+  showToast(`🛒 买入 ${crop.name} 种子 x1`);
+  save(); render();
+}
+
+/* ============================================
+   出售作物
+   ============================================ */
+function sellCrop(cropId) {
+  if (!state.cropInv[cropId]) return;
+  const crop = CROPS[cropId];
+  state.cropInv[cropId]--;
+  if (state.cropInv[cropId] <= 0) delete state.cropInv[cropId];
+  state.coins += crop.sell;
+  showToast(`💰 出售 ${crop.name} +$${crop.sell}`);
+  save(); render();
+}
+
+/* ============================================
+   地块操作
+   ============================================ */
+function onPlotClick(idx) {
+  const { current } = getLevelInfo(state.xp);
+  if (idx >= current.plots) {
+    showToast('🔒 升级解锁更多地块');
+    return;
+  }
+  const plot = state.plots[idx];
+  if (!plot) {
+    openSeedSelectModal(idx);
+    return;
+  }
+  openPlotModal(idx, plot);
+}
+
+function openSeedSelectModal(idx) {
+  const { current } = getLevelInfo(state.xp);
+  const ownedSeeds = CROP_ORDER.filter(id => current.unlocks.includes(id) && invCount(state.seedInv, id) > 0);
+  if (ownedSeeds.length === 0) {
+    showToast('🌰 库存没有种子，去商店买吧');
+    return;
+  }
+  const grid = $('#seed-grid');
+  grid.innerHTML = '';
+  for (const id of ownedSeeds) {
+    const crop = CROPS[id];
+    const count = invCount(state.seedInv, id);
+    const item = document.createElement('button');
+    item.className = 'seed-select';
+    item.innerHTML = `
+      <div class="seed-select__icon">${crop.icon}</div>
+      <div class="seed-select__name">${crop.name}</div>
+      <div class="seed-select__count">×${count}</div>
+    `;
+    item.addEventListener('click', () => {
+      plantFromInventory(idx, id);
+      $('#seed-modal').hidden = true;
+    });
+    grid.appendChild(item);
+  }
+  $('#seed-modal').hidden = false;
+}
+
+function plantFromInventory(idx, cropId) {
+  if (!state.seedInv[cropId]) return;
+  invTake(state.seedInv, cropId, 1);
+  showPlotEffect(idx, 'plant');
+  setTimeout(() => {
+    state.plots[idx] = newPlot(cropId);
+    if (Math.random() < 0.05) state.plots[idx].hasPest = true;
+    showToast(`🌱 种下了 ${CROPS[cropId].name}`);
+    save(); render();
+  }, 500);
+}
+
+function openPlotModal(idx, plot) {
+  const crop = CROPS[plot.crop];
+  const progress = getPlotProgress(plot);
+  const mature = progress >= 100;
+  $('#modal-title').textContent = mature ? `✨ ${crop.name} 成熟了！` : `${crop.name} · ${Math.floor(progress)}%`;
+  $('#modal-info').innerHTML = `
+    <span class="modal__crop-icon">${crop.icon}</span>
+    状态：${plot.hasPest ? '有虫害 🐛' : plot.watered ? '健康' : '缺水 ⚠️'}<br>
+    ${plot.fertilized ? '已施肥 ✨' : '未施肥'}<br>
+    ${mature ? '<strong style="color:#8FB187">可以收获了！</strong>' : `还需约 ${formatTime(remainingTime(plot))}`}
+  `;
+  const actions = $('#modal-actions');
+  actions.innerHTML = '';
+  if (mature) {
+    addBtn(actions, `🥬 收获入包`, 'modal__btn--primary modal__btn--full', false, () => harvestToInventory(idx));
+    addBtn(actions, `💰 立即出售 (+$${crop.sell})`, 'modal__btn--warning', false, () => harvestAndSell(idx));
+  } else {
+    addBtn(actions, plot.watered ? '已浇水 💧' : '💧 浇水', '', plot.watered, () => waterPlot(idx));
+    addBtn(actions, plot.fertilized ? '已施肥 ✨' : '✨ 施肥', '', plot.fertilized, () => fertilizePlot(idx));
+    if (plot.hasPest) {
+      addBtn(actions, '🐛 除虫', 'modal__btn--danger', false, () => removePest(idx));
+    }
+    addBtn(actions, '🗑 铲除', 'modal__btn--danger', false, () => removePlot(idx));
+  }
+  $('#plot-modal').hidden = false;
+}
+
+/* ============================================
+   操作动画特效
+   ============================================ */
+function showPlotEffect(plotIdx, type) {
+  const plotEl = document.querySelectorAll('.plot')[plotIdx];
+  if (!plotEl) return;
+  const rect = plotEl.getBoundingClientRect();
+  const fx = document.createElement('div');
+  fx.className = `farm-fx farm-fx--${type}`;
+  fx.style.left = rect.left + 'px';
+  fx.style.top = rect.top + 'px';
+  fx.style.width = rect.width + 'px';
+  fx.style.height = rect.height + 'px';
+
+  if (type === 'water') {
+    // 8 颗水滴从顶部落下
+    for (let i = 0; i < 8; i++) {
+      const drop = document.createElement('div');
+      drop.className = 'water-drop';
+      drop.style.left = (10 + Math.random() * 80) + '%';
+      drop.style.animationDelay = (i * 0.06) + 's';
+      fx.appendChild(drop);
+    }
+    // 底部湿痕
+    setTimeout(() => {
+      const mark = document.createElement('div');
+      mark.className = 'wet-mark';
+      fx.appendChild(mark);
+    }, 400);
+    // 整地颜色闪烁
+    plotEl.classList.add('plot--watered-flash');
+    setTimeout(() => plotEl.classList.remove('plot--watered-flash'), 600);
+  } else if (type === 'fertilize') {
+    // 中心闪光
+    const center = document.createElement('div');
+    center.className = 'sparkle-center';
+    center.textContent = '✨';
+    fx.appendChild(center);
+    // 12 颗星星四散上升
+    for (let i = 0; i < 12; i++) {
+      const sp = document.createElement('div');
+      sp.className = 'sparkle';
+      sp.textContent = '✨';
+      sp.style.left = (10 + Math.random() * 80) + '%';
+      sp.style.top = (30 + Math.random() * 50) + '%';
+      sp.style.animationDelay = (i * 0.05) + 's';
+      const angle = (i / 12) * Math.PI * 2;
+      sp.style.setProperty('--dx', Math.cos(angle) * 30 + 'px');
+      sp.style.setProperty('--rot', (Math.random() * 360) + 'deg');
+      fx.appendChild(sp);
+    }
+    // 整地金色光圈
+    plotEl.classList.add('plot--fertilized-flash');
+    setTimeout(() => plotEl.classList.remove('plot--fertilized-flash'), 600);
+  } else if (type === 'remove') {
+    // 灰尘云
+    const dust = document.createElement('div');
+    dust.className = 'dust-cloud';
+    dust.textContent = '💨';
+    fx.appendChild(dust);
+    // 8 颗小尘粒飞散
+    for (let i = 0; i < 8; i++) {
+      const p = document.createElement('div');
+      p.className = 'dust-particle';
+      p.style.animationDelay = (i * 0.04) + 's';
+      const angle = (i / 8) * Math.PI * 2;
+      const dist = 40 + Math.random() * 30;
+      p.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+      p.style.setProperty('--dy', Math.sin(angle) * dist + 'px');
+      fx.appendChild(p);
+    }
+    // 整地抖动
+    plotEl.classList.add('plot--shake');
+    setTimeout(() => plotEl.classList.remove('plot--shake'), 300);
+  } else if (type === 'plant') {
+    // 种子从顶部落下
+    const seed = document.createElement('div');
+    seed.className = 'plant-seed';
+    seed.textContent = '🌰';
+    fx.appendChild(seed);
+    // 入土的土粒
+    setTimeout(() => {
+      for (let i = 0; i < 6; i++) {
+        const p = document.createElement('div');
+        p.className = 'plant-soil';
+        p.style.animationDelay = (i * 0.03) + 's';
+        const angle = (i / 6) * Math.PI - Math.PI/2;
+        const dist = 20 + Math.random() * 15;
+        p.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+        p.style.setProperty('--dy', Math.sin(angle) * dist - 10 + 'px');
+        fx.appendChild(p);
+      }
+    }, 350);
+    // 整地轻微抖动
+    plotEl.classList.add('plot--shake');
+    setTimeout(() => plotEl.classList.remove('plot--shake'), 300);
+  } else if (type === 'harvest') {
+    // 收获：中心大爆开 + 四散星光
+    const burst = document.createElement('div');
+    burst.className = 'harvest-burst';
+    burst.textContent = '⭐';
+    fx.appendChild(burst);
+    const rays = document.createElement('div');
+    rays.className = 'harvest-rays';
+    rays.textContent = '✨';
+    fx.appendChild(rays);
+    for (let i = 0; i < 6; i++) {
+      const sp = document.createElement('div');
+      sp.className = 'sparkle';
+      sp.textContent = '✨';
+      sp.style.left = (20 + Math.random() * 60) + '%';
+      sp.style.top = (30 + Math.random() * 40) + '%';
+      sp.style.animationDelay = (i * 0.05) + 's';
+      sp.style.fontSize = '14px';
+      const angle = (i / 6) * Math.PI * 2;
+      sp.style.setProperty('--dx', Math.cos(angle) * 20 + 'px');
+      fx.appendChild(sp);
+    }
+    // 整地弹跳
+    plotEl.classList.add('plot--shake');
+    setTimeout(() => plotEl.classList.remove('plot--shake'), 300);
+  }
+
+  document.body.appendChild(fx);
+  setTimeout(() => fx.remove(), 1500);
+}
+
+function addBtn(parent, text, cls, disabled, onclick) {
+  const b = document.createElement('button');
+  b.className = 'modal__btn ' + (cls || '');
+  b.textContent = text;
+  b.disabled = disabled;
+  b.addEventListener('click', () => { onclick(); closeModal(); });
+  parent.appendChild(b);
+}
+function closeModal() { $('#plot-modal').hidden = true; }
+
+function waterPlot(idx) {
+  showPlotEffect(idx, 'water');
+  state.plots[idx].watered = true;
+  state.plots[idx].lastWaterAt = Date.now();
+  showToast('💧 已浇水');
+  save(); render();
+}
+function fertilizePlot(idx) {
+  showPlotEffect(idx, 'fertilize');
+  state.plots[idx].fertilized = true;
+  showToast('✨ 施肥成功，生长加速 30%');
+  save(); render();
+}
+function removePest(idx) {
+  state.plots[idx].hasPest = false;
+  showToast('🐛 虫子赶走啦');
+  save(); render();
+}
+function harvestToInventory(idx) {
+  showPlotEffect(idx, 'harvest');
+  setTimeout(() => {
+    const plot = state.plots[idx];
+    if (!plot) return;
+    const crop = CROPS[plot.crop];
+    invAdd(state.cropInv, plot.crop, 1);
+    state.xp += crop.xp;
+    state.plots[idx] = null;
+    showToast(`🥬 ${crop.name} 入库！可去商店出售`);
+    save(); render();
+  }, 500);
+}
+function harvestAndSell(idx) {
+  showPlotEffect(idx, 'harvest');
+  setTimeout(() => {
+    const plot = state.plots[idx];
+    if (!plot) return;
+    const crop = CROPS[plot.crop];
+    state.coins += crop.sell;
+    state.xp += crop.xp;
+    state.plots[idx] = null;
+    showToast(`💰 +$${crop.sell} +${crop.xp}xp`);
+    save(); render();
+  }, 500);
+}
+function removePlot(idx) {
+  showPlotEffect(idx, 'remove');
+  setTimeout(() => {
+    state.plots[idx] = null;
+    showToast('🗑 已铲除');
+    save(); render();
+  }, 350);
+}
+
+function formatTime(ms) {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  if (s < 60) return s + ' 秒';
+  return Math.floor(s / 60) + ' 分 ' + (s % 60) + ' 秒';
+}
+function remainingTime(plot) {
+  const baseTime = CROPS[plot.crop].time * 1000;
+  const fertBoost = plot.fertilized ? 0.7 : 1.0;
+  const waterPenalty = plot.watered ? 1.0 : 1.4;
+  const effective = baseTime * fertBoost * waterPenalty;
+  return Math.max(0, effective - (Date.now() - plot.plantedAt));
+}
+
+/* ============================================
+   背包
+   ============================================ */
+function openBag() {
+  renderBag();
+  $('#bag-modal').hidden = false;
+}
+function renderBag() {
+  const { current } = getLevelInfo(state.xp);
+  // 种子
+  const bagSeeds = $('#bag-seeds');
+  bagSeeds.innerHTML = '';
+  let hasSeed = false;
+  for (const id of CROP_ORDER) {
+    if (!current.unlocks.includes(id)) continue;
+    const count = invCount(state.seedInv, id);
+    if (count <= 0) continue;
+    hasSeed = true;
+    const crop = CROPS[id];
+    const item = document.createElement('button');
+    item.className = 'seed-select';
+    item.innerHTML = `
+      <div class="seed-select__icon">${crop.icon}</div>
+      <div class="seed-select__name">${crop.name}</div>
+      <div class="seed-select__count">×${count}</div>
+    `;
+    item.addEventListener('click', () => {
+      // 找第一个空地
+      const empty = state.plots.findIndex(p => p === null);
+      if (empty === -1) {
+        showToast('🌱 没有空地了');
+        return;
+      }
+      plantFromInventory(empty, id);
+      $('#bag-modal').hidden = true;
+    });
+    bagSeeds.appendChild(item);
+  }
+  if (!hasSeed) bagSeeds.innerHTML = '<div class="shop-empty" style="grid-column:1/-1">库存空，去商店买种子</div>';
+  // 收获
+  const bagCrops = $('#bag-crops');
+  bagCrops.innerHTML = '';
+  let hasCrop = false;
+  for (const [id, count] of Object.entries(state.cropInv)) {
+    if (count <= 0) continue;
+    hasCrop = true;
+    const crop = CROPS[id];
+    const item = document.createElement('button');
+    item.className = 'seed-select';
+    item.innerHTML = `
+      <div class="seed-select__icon">${crop.icon}</div>
+      <div class="seed-select__name">${crop.name}</div>
+      <div class="seed-select__count">×${count}</div>
+    `;
+    item.addEventListener('click', () => sellCrop(id));
+    bagCrops.appendChild(item);
+  }
+  if (!hasCrop) bagCrops.innerHTML = '<div class="shop-empty" style="grid-column:1/-1">还没收获任何作物</div>';
+}
+
+/* ============================================
+   主循环
+   ============================================ */
+function tick() {
+  for (let i = 0; i < state.plots.length; i++) {
+    const p = state.plots[i];
+    if (!p) continue;
+    const baseTime = CROPS[p.crop].time * 1000;
+    const eff = baseTime * (p.fertilized ? 0.7 : 1.0);
+    if (p.watered && Date.now() - p.lastWaterAt > eff * 0.6) p.watered = false;
+    if (!p.hasPest && !isMature(p) && Math.random() < 0.001) p.hasPest = true;
+  }
+  render();
+}
+
+/* ============================================
+   离线收益
+   ============================================ */
+function applyOfflineGrowth() {
+  const now = Date.now();
+  const elapsed = now - state.lastSaved;
+  if (elapsed < 30000) return null;
+  let matured = 0;
+  for (const p of state.plots) {
+    if (!p) continue;
+    if (isMature(p)) { matured++; continue; }
+    p.plantedAt -= elapsed;
+    const baseTime = CROPS[p.crop].time * 1000;
+    const eff = baseTime * (p.fertilized ? 0.7 : 1.0);
+    if (p.watered && Date.now() - p.lastWaterAt > eff * 0.6) p.watered = false;
+    if (Date.now() - p.lastWaterAt > 60000) p.watered = false;
+    if (isMature(p)) matured++;
+  }
+  return { elapsed, matured };
+}
+function showOfflineBanner(elapsed, matured) {
+  const banner = $('#offline-banner');
+  const minutes = Math.floor(elapsed / 60000);
+  const hours = Math.floor(minutes / 60);
+  let timeStr = minutes < 60 ? `${minutes} 分钟` : `${hours} 小时 ${minutes % 60} 分钟`;
+  $('#offline-msg').textContent = `你离开了 ${timeStr}，${matured} 株作物已成熟可收获`;
+  banner.hidden = false;
+  setTimeout(() => { banner.hidden = true; }, 6000);
+  banner.onclick = () => { banner.hidden = true; };
+}
+
+/* ============================================
+   存档
+   ============================================ */
+function save() {
+  state.lastSaved = Date.now();
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch {}
+}
+function load() {
+  try {
+    const s = localStorage.getItem(SAVE_KEY);
+    if (s) { const loaded = JSON.parse(s); state = Object.assign(state, loaded); return true; }
+  } catch {}
+  return false;
+}
+
+/* ============================================
+   Toast
+   ============================================ */
+function showToast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('toast--show');
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove('toast--show'), 2000);
+}
+
+/* ============================================
+   事件
+   ============================================ */
+$('#modal-close').addEventListener('click', closeModal);
+$('#plot-modal').addEventListener('click', (e) => { if (e.target.id === 'plot-modal') closeModal(); });
+$('#seed-modal').addEventListener('click', (e) => { if (e.target.id === 'seed-modal') $('#seed-modal').hidden = true; });
+$('#seed-close').addEventListener('click', () => $('#seed-modal').hidden = true);
+$('#bag-modal').addEventListener('click', (e) => { if (e.target.id === 'bag-modal') $('#bag-modal').hidden = true; });
+$('#bag-close').addEventListener('click', () => $('#bag-modal').hidden = true);
+$('#settings-modal').addEventListener('click', (e) => { if (e.target.id === 'settings-modal') $('#settings-modal').hidden = true; });
+
+$('#btn-bag').addEventListener('click', openBag);
+$('#btn-settings').addEventListener('click', () => {
+  $('#toggle-sound').classList.toggle('toggle--on', state.settings.sound);
+  $('#toggle-anim').classList.toggle('toggle--on', state.settings.anim);
+  $('#settings-modal').hidden = false;
+});
+$('#settings-close').addEventListener('click', () => $('#settings-modal').hidden = true);
+$('#toggle-sound').addEventListener('click', () => {
+  state.settings.sound = !state.settings.sound;
+  $('#toggle-sound').classList.toggle('toggle--on', state.settings.sound);
+  save();
+});
+$('#toggle-anim').addEventListener('click', () => {
+  state.settings.anim = !state.settings.anim;
+  $('#toggle-anim').classList.toggle('toggle--on', state.settings.anim);
+  save();
+});
+$('#btn-reset').addEventListener('click', () => {
+  if (confirm('确定要清空存档吗？所有作物、金币、库存会消失。')) {
+    localStorage.removeItem(SAVE_KEY);
+    state.coins = 50; state.xp = 0;
+    state.plots = [null,null,null,null,null,null,null,null,null];
+    state.seedInv = {}; state.cropInv = {};
+    state.lastSaved = Date.now();
+    save(); render();
+    $('#settings-modal').hidden = true;
+    showToast('🌱 重新开荒');
+  }
+});
+
+$('#start-btn').addEventListener('click', () => {
+  $('#start-screen').hidden = true;
+  init();
+});
+
+// ESC
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (window.parent !== window) {
+      window.parent.postMessage({ type: 'escape' }, '*');
+    } else {
+      if (!$('#plot-modal').hidden) closeModal();
+      if (!$('#seed-modal').hidden) $('#seed-modal').hidden = true;
+      if (!$('#bag-modal').hidden) $('#bag-modal').hidden = true;
+      if (!$('#settings-modal').hidden) $('#settings-modal').hidden = true;
+    }
+  }
+});
+
+/* ============================================
+   启动
+   ============================================ */
+function init() {
+  const hadSave = load();
+  if (hadSave) {
+    const info = applyOfflineGrowth();
+    if (info && info.elapsed > 60000) {
+      setTimeout(() => showOfflineBanner(info.elapsed, info.matured), 500);
+    }
+  } else {
+    // 新玩家：送 1 个胡萝卜种子试试
+    invAdd(state.seedInv, 'carrot', 1);
+  }
+  render();
+  setInterval(tick, 1000);
+  setInterval(save, 10000);
+}
+</script>
+</body>
+</html>

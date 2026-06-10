@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>戳便签 · 摸鱼岛</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      font-family: 'PingFang SC', -apple-system, system-ui, sans-serif;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(198, 139, 111, 0.15) 0%, transparent 50%),
+        radial-gradient(circle at 80% 80%, rgba(168, 197, 160, 0.15) 0%, transparent 50%),
+        #F2EDE5;
+      color: #2C2A28;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .game {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      cursor: crosshair;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* HUD */
+    .hud {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .hud-box {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(10px);
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 500;
+      box-shadow: 0 2px 12px rgba(44, 42, 40, 0.06);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .hud-box strong {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 16px;
+    }
+
+    /* 面板 */
+    .panel {
+      position: absolute;
+      inset: 0;
+      background: rgba(242, 237, 229, 0.94);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+      text-align: center;
+      padding: 24px;
+    }
+    .panel[hidden] { display: none; }
+    .panel__emoji { font-size: 80px; margin-bottom: 16px; }
+    .panel__title {
+      font-size: 32px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      letter-spacing: -0.5px;
+    }
+    .panel__desc {
+      font-size: 15px;
+      color: #7A7268;
+      margin-bottom: 24px;
+      line-height: 1.6;
+      max-width: 400px;
+    }
+    .panel__legend {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 32px;
+      font-size: 13px;
+      color: #7A7268;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .legend-swatch {
+      width: 18px;
+      height: 18px;
+      border-radius: 3px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    .panel__btn {
+      background: #A8C5A0;
+      color: white;
+      font-size: 16px;
+      font-weight: 500;
+      padding: 14px 36px;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 4px 12px rgba(168, 197, 160, 0.4);
+    }
+    .panel__btn:hover {
+      background: #8FB187;
+      transform: translateY(-1px);
+    }
+    .panel__stats {
+      display: flex;
+      gap: 32px;
+      margin-bottom: 24px;
+    }
+    .panel__stat { text-align: center; }
+    .panel__stat-value {
+      font-size: 36px;
+      font-weight: 600;
+      color: #C68B6F;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .panel__stat-label {
+      font-size: 12px;
+      color: #7A7268;
+      margin-top: 4px;
+    }
+    .panel__msg {
+      font-size: 14px;
+      color: #7A7268;
+      margin-bottom: 24px;
+      padding: 12px 20px;
+      background: rgba(168, 197, 160, 0.2);
+      border-radius: 8px;
+      max-width: 400px;
+    }
+  </style>
+</head>
+<body>
+  <div class="game" id="game">
+    <canvas id="canvas"></canvas>
+
+    <div class="hud">
+      <div class="hud-box">📌 <strong id="score">0</strong></div>
+      <div class="hud-box">🗒️ <strong id="pops">0</strong></div>
+      <div class="hud-box">⏱️ <strong id="time">60</strong>s</div>
+    </div>
+
+    <div class="panel" id="start-panel">
+      <div class="panel__emoji">📌</div>
+      <h1 class="panel__title">戳便签</h1>
+      <p class="panel__desc">
+        戳掉所有烦人的工作便签<br>
+        60 秒内看你能戳多少个<br>
+        心情瞬间清爽
+      </p>
+      <div class="panel__legend">
+        <div class="legend-item"><span class="legend-swatch" style="background:#F5D77A"></span>普通 +1</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:#E8B8A0"></span>紧急 +3</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:#A8C5A0"></span>好消息 +5</div>
+      </div>
+      <button class="panel__btn" id="start-btn">开始戳</button>
+    </div>
+
+    <div class="panel" id="end-panel" hidden>
+      <div class="panel__emoji">✨</div>
+      <h1 class="panel__title">桌面清爽了</h1>
+      <div class="panel__stats">
+        <div class="panel__stat">
+          <div class="panel__stat-value" id="final-score">0</div>
+          <div class="panel__stat-label">得分</div>
+        </div>
+        <div class="panel__stat">
+          <div class="panel__stat-value" id="final-pops">0</div>
+          <div class="panel__stat-label">戳掉便签</div>
+        </div>
+      </div>
+      <p class="panel__msg" id="end-msg">效率 +10%</p>
+      <button class="panel__btn" id="restart-btn">再戳一轮</button>
+    </div>
+  </div>
+
+  <script>
+    // 本地 DOM 工具
+    const $ = (s) => document.querySelector(s);
+
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+
+    function resize() {
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+      canvas.style.width = window.innerWidth + 'px';
+      canvas.style.height = window.innerHeight + 'px';
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.scale(dpr, dpr);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // 便签内容池
+    const NORMAL_TEXTS = ['改一版', '再 review', '回复邮件', '填表', '周报', '开会', 'PPT', '对接', '排期', 'OKR'];
+    const URGENT_TEXTS = ['紧急！加班！', '今晚 deadline', '马上 review', '客户催了', '改 8 遍了', '今晚发版'];
+    const GOOD_TEXTS = ['取消加班！', '工资到账', '团建取消', '周五放假', '老板请客', '年假 +1'];
+
+    const TYPES = {
+      normal:  { color: '#F5D77A', shadow: 'rgba(212, 178, 84, 0.3)', points: 1, weight: 70 },
+      urgent:  { color: '#E8B8A0', shadow: 'rgba(212, 158, 135, 0.3)', points: 3, weight: 25 },
+      good:    { color: '#A8C5A0', shadow: 'rgba(143, 177, 135, 0.3)', points: 5, weight: 5  },
+    };
+
+    function pickType() {
+      const r = Math.random() * 100;
+      let acc = 0;
+      for (const [k, v] of Object.entries(TYPES)) {
+        acc += v.weight;
+        if (r <= acc) return k;
+      }
+      return 'normal';
+    }
+
+    function pickText(type) {
+      let pool;
+      if (type === 'urgent') pool = URGENT_TEXTS;
+      else if (type === 'good') pool = GOOD_TEXTS;
+      else pool = NORMAL_TEXTS;
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    // 状态
+    const state = {
+      running: false,
+      notes: [],
+      particles: [],
+      pops: [],  // 飘字
+      score: 0,
+      popsCount: 0,
+      timeLeft: 60,
+      lastSpawn: 0,
+      spawnInterval: 350,
+    };
+
+    class Sticky {
+      constructor(w, h) {
+        this.type = pickType();
+        this.text = pickText(this.type);
+        this.w = 110 + Math.random() * 30;
+        this.h = 110 + Math.random() * 30;
+        this.x = Math.random() * (w - this.w);
+        this.y = Math.random() * (h - this.h);
+        this.targetY = h + 200; // 漂出屏幕
+        this.vx = (Math.random() - 0.5) * 0.3;
+        this.vy = -0.3 - Math.random() * 0.2;  // 缓慢上浮
+        this.rotation = (Math.random() - 0.5) * 0.4;
+        this.rotSpeed = (Math.random() - 0.5) * 0.002;
+        this.alive = true;
+        this.popping = false;
+        this.popProgress = 0;
+        this.born = Date.now();
+        this.maxAge = 18000 + Math.random() * 4000;  // 18-22 秒
+      }
+      update(dt) {
+        if (this.popping) {
+          this.popProgress += dt * 0.005;
+          if (this.popProgress >= 1) this.alive = false;
+          return;
+        }
+        this.x += this.vx;
+        this.y += this.vy;
+        this.rotation += this.rotSpeed;
+        // 出界检查
+        if (this.y < -this.h - 50) this.alive = false;
+      }
+      draw(ctx) {
+        const t = TYPES[this.type];
+        let scale = 1;
+        let alpha = 1;
+        if (this.popping) {
+          scale = 1 + this.popProgress * 0.5;
+          alpha = 1 - this.popProgress;
+        }
+        ctx.save();
+        ctx.translate(this.x + this.w / 2, this.y + this.h / 2);
+        ctx.rotate(this.rotation);
+        ctx.scale(scale, scale);
+        ctx.globalAlpha = alpha;
+
+        // 阴影
+        ctx.shadowColor = t.shadow;
+        ctx.shadowBlur = 12;
+        ctx.shadowOffsetX = 3;
+        ctx.shadowOffsetY = 5;
+
+        // 主体
+        ctx.fillStyle = t.color;
+        ctx.fillRect(-this.w / 2, -this.h / 2, this.w, this.h);
+
+        // 顶部小折角效果
+        ctx.shadowColor = 'transparent';
+        ctx.fillStyle = 'rgba(255,255,255,0.2)';
+        ctx.fillRect(-this.w / 2, -this.h / 2, this.w, 8);
+
+        // 文字
+        ctx.fillStyle = '#2C2A28';
+        ctx.font = '500 16px "PingFang SC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        // 简单换行（最多 3 行）
+        const maxCharsPerLine = 5;
+        const chars = this.text.split('');
+        const lines = [];
+        for (let i = 0; i < chars.length; i += maxCharsPerLine) {
+          lines.push(chars.slice(i, i + maxCharsPerLine).join(''));
+        }
+        const lineH = 22;
+        const startY = -((lines.length - 1) * lineH) / 2;
+        for (let i = 0; i < lines.length; i++) {
+          ctx.fillText(lines[i], 0, startY + i * lineH);
+        }
+
+        ctx.restore();
+      }
+      contains(px, py) {
+        // 简单矩形检测
+        return px >= this.x && px <= this.x + this.w &&
+               py >= this.y && py <= this.y + this.h;
+      }
+      pop() {
+        this.popping = true;
+      }
+    }
+
+    class Particle {
+      constructor(x, y, color) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 1 + Math.random() * 3;
+        this.x = x;
+        this.y = y;
+        this.vx = Math.cos(angle) * speed;
+        this.vy = Math.sin(angle) * speed - 1;
+        this.r = 2 + Math.random() * 3;
+        this.color = color;
+        this.life = 1;
+        this.decay = 0.015 + Math.random() * 0.015;
+        this.rotation = Math.random() * Math.PI;
+        this.rotSpeed = (Math.random() - 0.5) * 0.2;
+      }
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.vy += 0.1;
+        this.vx *= 0.97;
+        this.life -= this.decay;
+        this.rotation += this.rotSpeed;
+      }
+      draw(ctx) {
+        if (this.life <= 0) return;
+        ctx.save();
+        ctx.globalAlpha = this.life;
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.rotation);
+        ctx.fillStyle = this.color;
+        ctx.fillRect(-this.r, -this.r * 0.6, this.r * 2, this.r * 1.2);
+        ctx.restore();
+      }
+    }
+
+    function spawnParticles(x, y, color, count = 8) {
+      for (let i = 0; i < count; i++) {
+        state.particles.push(new Particle(x, y, color));
+      }
+    }
+
+    // 飘字
+    function showFloat(text, x, y, color) {
+      state.pops.push({ text, x, y, color, life: 1, vy: -1.8 });
+    }
+
+    function updateFloats() {
+      for (const p of state.pops) {
+        p.y += p.vy;
+        p.life -= 0.02;
+      }
+      for (let i = state.pops.length - 1; i >= 0; i--) {
+        if (state.pops[i].life <= 0) state.pops.splice(i, 1);
+      }
+    }
+
+    function drawFloats() {
+      for (const p of state.pops) {
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.font = `700 18px 'PingFang SC', sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText(p.text, p.x, p.y);
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    function tick() {
+      if (!state.running) return;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const now = Date.now();
+
+      // 生成
+      if (now - state.lastSpawn > state.spawnInterval) {
+        state.notes.push(new Sticky(w, h));
+        state.lastSpawn = now;
+        // 越后期越密
+        state.spawnInterval = Math.max(150, 400 - state.popsCount * 3);
+      }
+
+      // 更新
+      for (const n of state.notes) n.update(16);
+      for (const p of state.particles) p.update();
+      updateFloats();
+
+      // 清理
+      state.notes = state.notes.filter(n => n.alive);
+      state.particles = state.particles.filter(p => p.life > 0);
+
+      // 画
+      ctx.clearRect(0, 0, w, h);
+      // 背景网格装饰（便签纸墙感觉）
+      drawBackground(w, h);
+      // 便签
+      for (const n of state.notes) n.draw(ctx);
+      // 粒子
+      for (const p of state.particles) p.draw(ctx);
+      // 飘字
+      drawFloats();
+
+      requestAnimationFrame(tick);
+    }
+
+    function drawBackground(w, h) {
+      ctx.fillStyle = 'rgba(212, 220, 196, 0.15)';
+      const step = 80;
+      for (let x = 0; x < w; x += step) {
+        for (let y = 0; y < h; y += step) {
+          ctx.fillRect(x, y, 1, 1);
+        }
+      }
+    }
+
+    // 计时
+    let timerInterval = null;
+    function startTimer() {
+      state.timeLeft = 60;
+      $('#time').textContent = state.timeLeft;
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        state.timeLeft--;
+        $('#time').textContent = state.timeLeft;
+        if (state.timeLeft <= 0) endGame();
+      }, 1000);
+    }
+
+    function startGame() {
+      state.running = true;
+      state.notes = [];
+      state.particles = [];
+      state.pops = [];
+      state.score = 0;
+      state.popsCount = 0;
+      state.lastSpawn = Date.now();
+      state.spawnInterval = 400;
+      $('#start-panel').hidden = true;
+      $('#end-panel').hidden = true;
+      updateHUD();
+      startTimer();
+      tick();
+    }
+
+    function endGame() {
+      state.running = false;
+      clearInterval(timerInterval);
+      $('#final-score').textContent = state.score;
+      $('#final-pops').textContent = state.popsCount;
+      // 根据得分给不同的"结语"
+      let msg = '效率 +10%';
+      if (state.score > 100) msg = '老板都看不见你的小情绪了 😎';
+      else if (state.score > 50) msg = '今天的班已经上完了 ✌️';
+      else if (state.score > 20) msg = '心情明显好多了';
+      else msg = '效率 +5%';
+      $('#end-msg').textContent = msg;
+      $('#end-panel').hidden = false;
+    }
+
+    function updateHUD() {
+      $('#score').textContent = state.score;
+      $('#pops').textContent = state.popsCount;
+    }
+
+    function handleClick(e) {
+      if (!state.running) return;
+      const x = e.clientX !== undefined ? e.clientX : (e.touches && e.touches[0].clientX);
+      const y = e.clientY !== undefined ? e.clientY : (e.touches && e.touches[0].clientY);
+      // 从上到下检测（后面的先画在最上面）
+      for (let i = state.notes.length - 1; i >= 0; i--) {
+        const n = state.notes[i];
+        if (!n.popping && n.contains(x, y)) {
+          n.pop();
+          const t = TYPES[n.type];
+          state.score += t.points;
+          state.popsCount++;
+          spawnParticles(n.x + n.w / 2, n.y + n.h / 2, t.color);
+          showFloat(`+${t.points}`, n.x + n.w / 2, n.y, t.color);
+          updateHUD();
+          break;
+        }
+      }
+    }
+
+    canvas.addEventListener('click', handleClick);
+    canvas.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      handleClick(e);
+    });
+
+    document.getElementById('start-btn').addEventListener('click', startGame);
+    document.getElementById('restart-btn').addEventListener('click', startGame);
+
+    // ESC 通过 postMessage 通知父页面
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        window.parent.postMessage({ type: 'escape' }, '*');
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>奶茶店模拟器 · 摸鱼岛</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  height: 100%;
+  font-family: 'PingFang SC', -apple-system, system-ui, sans-serif;
+  background: linear-gradient(180deg, #F2EFE6 0%, #E8E2D2 100%);
+  color: #3A3833;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.shop-app {
+  position: relative;
+  width: 100vw; height: 100vh;
+  display: flex; flex-direction: column;
+  padding: 12px;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+/* ========== Header ========== */
+.shop-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 16px;
+  background: linear-gradient(180deg, #C8A878 0%, #A88868 100%);
+  border: 2px solid #8B6F50;
+  border-radius: 8px;
+  margin-bottom: 12px;
+  flex-shrink: 0;
+  gap: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+.shop-stats { display: flex; gap: 14px; font-size: 13px; flex: 1; min-width: 0; flex-wrap: wrap; }
+.shop-stat {
+  display: flex; align-items: center; gap: 4px;
+  color: #FAF0DC; white-space: nowrap;
+  text-shadow: 0 1px 1px rgba(0,0,0,0.3);
+}
+.shop-stat strong { font-family: 'JetBrains Mono', monospace; font-size: 15px; color: #F5D77A; text-shadow: 0 1px 2px rgba(0,0,0,0.4); }
+.shop-stat--coins strong { color: #F5D77A; }
+.shop-stat--combo { display: none; }
+.shop-stat--combo.show { display: flex; }
+.shop-stat--combo strong { color: #FF9F5A; animation: comboPulse 0.5s ease-in-out infinite alternate; }
+@keyframes comboPulse {
+  from { transform: scale(1); }
+  to { transform: scale(1.15); }
+}
+.shop-stat--rep { color: #FAF0DC; }
+.shop-actions { display: flex; gap: 6px; }
+.shop-icon-btn {
+  width: 32px; height: 32px;
+  border: 1px solid rgba(0,0,0,0.15);
+  background: linear-gradient(180deg, #FAF7F2 0%, #E8E2D2 100%);
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  color: #5A4A30;
+  transition: all 0.15s;
+  position: relative;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+}
+.shop-icon-btn:hover { background: linear-gradient(180deg, #FFFFFF 0%, #F2EFE6 100%); transform: translateY(-1px); }
+.shop-icon-btn__badge {
+  position: absolute;
+  top: -4px; right: -4px;
+  min-width: 16px; height: 16px;
+  padding: 0 4px;
+  background: #C68B6F;
+  color: white;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 600;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+
+/* ========== Main ========== */
+.shop-main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 280px;
+  gap: 12px;
+  min-height: 0;
+}
+@media (max-width: 720px) {
+  .shop-main { grid-template-columns: 1fr; }
+}
+
+/* ========== 柜台 ========== */
+.shop-counter {
+  position: relative;
+  background: linear-gradient(180deg, #E8DCC4 0%, #D4C5A9 100%);
+  border: 2px solid #8B6F50;
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+/* 队伍 */
+.shop-queue {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  min-height: 200px;
+}
+
+.customer-slot {
+  flex: 1;
+  min-width: 0;
+  background: rgba(255, 255, 255, 0.5);
+  border: 2px dashed rgba(139, 111, 80, 0.3);
+  border-radius: 10px;
+  padding: 10px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+  text-align: center;
+}
+.customer-slot:hover { background: rgba(255, 255, 255, 0.7); transform: translateY(-2px); }
+.customer-slot--active { background: white; border: 2px solid var(--accent); box-shadow: 0 2px 8px rgba(45, 95, 63, 0.2); }
+.customer-slot--active::before {
+  content: '👇 服务中';
+  position: absolute;
+  top: -10px; left: 50%;
+  transform: translateX(-50%);
+  background: var(--accent);
+  color: white;
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  font-weight: 500;
+}
+.customer-slot--angry { border-color: #C68B6F; background: rgba(198, 139, 111, 0.1); }
+
+.customer-avatar {
+  width: 48px; height: 48px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 28px;
+  margin-bottom: 4px;
+  border: 2px solid white;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+}
+.customer-avatar--normal { background: linear-gradient(135deg, #F5D77A 0%, #E8C56A 100%); }
+.customer-avatar--biz    { background: linear-gradient(135deg, #A8C5A0 0%, #8FB187 100%); }
+.customer-avatar--rush   { background: linear-gradient(135deg, #E8B8A0 0%, #C68B6F 100%); }
+.customer-avatar--student{ background: linear-gradient(135deg, #C8DCC9 0%, #A8C5A0 100%); }
+.customer-avatar--vip    { background: linear-gradient(135deg, #F5D77A 0%, #C68B6F 100%); border: 2px solid #F5D77A; box-shadow: 0 0 12px rgba(245, 215, 122, 0.5); }
+
+.customer-name { font-size: 11px; font-weight: 600; color: #3A3833; }
+.customer-type { font-size: 9px; color: #7A7268; margin-bottom: 4px; }
+
+.customer-order {
+  font-size: 10px;
+  color: #5A4A30;
+  background: rgba(255, 255, 255, 0.7);
+  padding: 2px 6px;
+  border-radius: 8px;
+  margin-top: 4px;
+}
+.customer-reward {
+  font-size: 10px;
+  color: #C68B6F;
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+.patience-bar {
+  position: absolute;
+  bottom: 6px; left: 8px; right: 8px;
+  height: 4px;
+  background: rgba(0,0,0,0.15);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.patience-bar__fill {
+  height: 100%;
+  background: linear-gradient(90deg, #A8C5A0 0%, #8FB187 100%);
+  border-radius: 2px;
+  transition: width 0.3s linear, background 0.3s;
+}
+.patience-bar__fill--warning { background: #F5D77A; }
+.patience-bar__fill--danger { background: #C68B6F; }
+.patience-bar__fill--angry {
+  background: #C68B6F;
+  animation: angryBlink 0.4s infinite;
+}
+@keyframes angryBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+/* 杯子 */
+.cup-zone {
+  background: linear-gradient(180deg, #C8A878 0%, #B89878 100%);
+  border: 2px solid #8B6F50;
+  border-radius: 10px;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 8px;
+}
+.cup {
+  width: 80px; height: 110px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  background: rgba(255,255,255,0.4);
+  border-radius: 0 0 16px 16px;
+  border: 2px solid rgba(255,255,255,0.7);
+  border-top: none;
+  overflow: hidden;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+  flex-shrink: 0;
+}
+.cup__lid {
+  position: absolute; top: -2px; left: -6px; right: -6px;
+  height: 12px;
+  background: linear-gradient(180deg, #B89878 0%, #8B6F50 100%);
+  border-radius: 4px;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+}
+.cup__layer {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  color: white;
+  font-weight: 600;
+  animation: pourIn 0.4s ease-out;
+}
+@keyframes pourIn {
+  0% { transform: translateY(-100%); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+.cup__empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(139, 111, 80, 0.5);
+  font-size: 11px;
+}
+.cup-info { flex: 1; color: white; }
+.cup-info__title {
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 4px;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+}
+.cup-info__progress {
+  font-size: 11px;
+  opacity: 0.9;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+}
+.cup-info__hint {
+  font-size: 10px;
+  opacity: 0.7;
+  margin-top: 4px;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+}
+
+/* ========== 菜单 ========== */
+.shop-menu {
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, #C8A878 0%, #B89878 100%);
+  border: 2px solid #8B6F50;
+  border-radius: 12px;
+  padding: 12px;
+  min-height: 0;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+.menu-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 10px;
+  background: rgba(0,0,0,0.15);
+  padding: 3px;
+  border-radius: 8px;
+}
+.menu-tab {
+  flex: 1;
+  padding: 6px 8px;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  font-size: 11px;
+  font-family: inherit;
+  color: rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+  transition: all 0.15s;
+  font-weight: 500;
+}
+.menu-tab--active { background: #FAF7F2; color: #5A4A30; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+
+.menu-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  overflow-y: auto;
+  align-content: start;
+}
+.ing-item {
+  display: flex; flex-direction: column;
+  align-items: center; gap: 2px;
+  padding: 8px 4px;
+  background: linear-gradient(180deg, #FAF7F2 0%, #E8E2D2 100%);
+  border: 1px solid rgba(0,0,0,0.15);
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: inherit;
+  color: #3A3833;
+  transition: all 0.15s;
+  position: relative;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+}
+.ing-item:hover:not(:disabled) { background: linear-gradient(180deg, #FFFFFF 0%, #F2EFE6 100%); transform: translateY(-2px); box-shadow: 0 4px 8px rgba(0,0,0,0.15); }
+.ing-item:disabled { opacity: 0.4; cursor: not-allowed; }
+.ing-item--used { opacity: 0.5; background: rgba(45, 95, 63, 0.1); border-color: var(--accent); }
+.ing-item__icon { font-size: 22px; }
+.ing-item__name { font-size: 11px; font-weight: 500; }
+.ing-item__price { font-size: 9px; color: #C68B6F; font-weight: 600; }
+
+.upgrade-item {
+  display: flex; flex-direction: column;
+  padding: 10px;
+  background: linear-gradient(180deg, #FAF7F2 0%, #E8E2D2 100%);
+  border: 1px solid rgba(0,0,0,0.15);
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: inherit;
+  color: #3A3833;
+  transition: all 0.15s;
+  text-align: left;
+  grid-column: span 2;
+  position: relative;
+}
+.upgrade-item:hover:not(:disabled) { background: linear-gradient(180deg, #FFFFFF 0%, #F2EFE6 100%); transform: translateY(-1px); box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
+.upgrade-item:disabled { opacity: 0.5; cursor: not-allowed; }
+.upgrade-item--maxed { background: linear-gradient(180deg, #A8C5A0 0%, #8FB187 100%); color: white; opacity: 1 !important; cursor: default; }
+.upgrade-item__name { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+.upgrade-item__desc { font-size: 11px; opacity: 0.7; margin-bottom: 4px; }
+.upgrade-item__level { font-size: 10px; opacity: 0.6; }
+.upgrade-item__price { font-size: 11px; color: #C68B6F; font-weight: 600; float: right; }
+.upgrade-item--maxed .upgrade-item__price { color: white; }
+
+.menu-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  font-size: 12px;
+  color: rgba(255,255,255,0.7);
+  padding: 20px;
+  font-style: italic;
+}
+
+/* ========== 模态 ========== */
+.modal {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.4);
+  backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 50;
+  padding: 20px;
+}
+.modal[hidden] { display: none; }
+.modal__box {
+  background: #FAF7F2;
+  border: 2px solid #8B6F50;
+  border-radius: 12px;
+  padding: 20px;
+  max-width: 400px;
+  width: 100%;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+  animation: modalIn 0.3s;
+  max-height: 85vh;
+  overflow-y: auto;
+}
+@keyframes modalIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+.modal__title { font-size: 16px; font-weight: 600; margin-bottom: 12px; text-align: center; color: #5A4A30; }
+
+/* 结果模态 */
+.result {
+  text-align: center;
+}
+.result__emoji { font-size: 60px; margin-bottom: 8px; }
+.result__rating { font-size: 28px; color: #F5D77A; margin-bottom: 8px; letter-spacing: 4px; }
+.result__title { font-size: 18px; font-weight: 600; color: #3A3833; margin-bottom: 12px; }
+.result__details {
+  background: rgba(0,0,0,0.04);
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 16px;
+  font-size: 12px;
+  color: #5A4A30;
+  line-height: 1.7;
+}
+.result__reward {
+  font-size: 32px;
+  font-weight: 700;
+  color: #C68B6F;
+  font-family: 'JetBrains Mono', monospace;
+  margin-bottom: 4px;
+}
+.result__bonus {
+  font-size: 11px;
+  color: #8FB187;
+  margin-bottom: 12px;
+}
+.result__btn {
+  width: 100%;
+  padding: 12px;
+  background: linear-gradient(180deg, #A8C5A0 0%, #8FB187 100%);
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s;
+}
+.result__btn:hover { transform: translateY(-1px); box-shadow: 0 4px 8px rgba(0,0,0,0.15); }
+
+/* 成就模态 */
+.achievement-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px;
+  border-radius: 8px;
+  margin-bottom: 6px;
+  background: rgba(0,0,0,0.03);
+  opacity: 0.4;
+  filter: grayscale(0.6);
+}
+.achievement-item--unlocked { background: linear-gradient(135deg, rgba(168, 197, 160, 0.2) 0%, rgba(143, 177, 135, 0.2) 100%); opacity: 1; filter: none; border: 1px solid rgba(45, 95, 63, 0.3); }
+.achievement-item__icon { font-size: 28px; }
+.achievement-item__info { flex: 1; }
+.achievement-item__name { font-size: 13px; font-weight: 600; color: #3A3833; }
+.achievement-item__desc { font-size: 11px; color: #7A7268; margin-top: 2px; }
+.achievement-item__check { color: #8FB187; font-size: 18px; }
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 30px; left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: rgba(58, 56, 51, 0.92);
+  color: #F2EFE6;
+  padding: 10px 18px;
+  border-radius: 8px;
+  font-size: 13px;
+  opacity: 0;
+  transition: all 0.3s;
+  z-index: 100;
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  font-weight: 500;
+}
+.toast--show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* Start screen */
+.start-screen {
+  position: fixed; inset: 0;
+  background: linear-gradient(180deg, #F2EFE6 0%, #E8E2D2 100%);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  z-index: 200;
+  padding: 24px;
+  text-align: center;
+  overflow-y: auto;
+}
+.start-screen[hidden] { display: none; }
+.start-emoji { font-size: 72px; margin-bottom: 12px; }
+.start-title { font-size: 28px; font-weight: 600; color: #5A4A30; margin-bottom: 8px; letter-spacing: -0.5px; }
+.start-subtitle { font-size: 14px; color: #7A7268; margin-bottom: 20px; line-height: 1.6; max-width: 500px; }
+.start-section {
+  max-width: 560px; width: 100%;
+  text-align: left; margin-bottom: 12px;
+  padding: 14px;
+  background: rgba(255,255,255,0.6);
+  border-radius: 12px;
+}
+.start-section__title { font-size: 12px; color: #8FB187; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; font-weight: 600; }
+.start-section__body { font-size: 12px; color: #3A3833; line-height: 1.7; }
+.start-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.start-tag { font-size: 11px; padding: 2px 8px; background: #F2EFE6; border-radius: 8px; color: #5A4A30; }
+.start-btn {
+  margin-top: 12px; padding: 12px 32px;
+  background: linear-gradient(135deg, #A8C5A0 0%, #8FB187 100%);
+  color: white; font-size: 15px; font-weight: 600;
+  border: none; border-radius: 12px;
+  cursor: pointer; font-family: inherit;
+  box-shadow: 0 4px 12px rgba(168, 197, 160, 0.4);
+}
+.start-btn:hover { transform: translateY(-1px); }
+
+/* 连击闪光 */
+.combo-flash {
+  position: fixed;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 80px;
+  font-weight: 800;
+  color: #FF9F5A;
+  text-shadow: 0 0 30px rgba(255, 159, 90, 0.8);
+  pointer-events: none;
+  z-index: 150;
+  animation: comboFlash 0.8s ease-out;
+}
+@keyframes comboFlash {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.3) rotate(-10deg); }
+  30% { opacity: 1; transform: translate(-50%, -50%) scale(1.3) rotate(5deg); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(0.8) rotate(0); }
+}
+</style>
+</head>
+<body>
+<div class="shop-app">
+  <!-- Header -->
+  <div class="shop-header">
+    <div class="shop-stats">
+      <div class="shop-stat shop-stat--coins">💰 $<strong id="stat-coins">50</strong></div>
+      <div class="shop-stat shop-stat--combo" id="combo-stat">🔥 <strong>x<span id="combo">0</span></strong></div>
+      <div class="shop-stat shop-stat--rep" id="rep-stat">★★★★☆</div>
+      <div class="shop-stat">📦 <strong id="stat-served">0</strong></div>
+    </div>
+    <div class="shop-actions">
+      <button class="shop-icon-btn" id="btn-daily" title="今日挑战">📅<span class="shop-icon-btn__badge" id="daily-badge" hidden>0</span></button>
+      <button class="shop-icon-btn" id="btn-achievements" title="成就">🏆<span class="shop-icon-btn__badge" id="ach-badge" hidden>0</span></button>
+      <button class="shop-icon-btn" id="btn-settings" title="设置">⚙️</button>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div class="shop-main">
+    <!-- 柜台 -->
+    <div class="shop-counter">
+      <div class="shop-queue" id="shop-queue"></div>
+      <div class="cup-zone">
+        <div class="cup">
+          <div class="cup__lid"></div>
+          <div id="cup-layers" style="display:contents"></div>
+          <div class="cup__empty" id="cup-empty">空杯</div>
+        </div>
+        <div class="cup-info">
+          <div class="cup-info__title" id="cup-title">等待接单</div>
+          <div class="cup-info__progress" id="cup-progress">选择原料：1 / ?</div>
+          <div class="cup-info__hint">键盘 1-9 也可</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 菜单 -->
+    <div class="shop-menu">
+      <div class="menu-tabs">
+        <button class="menu-tab menu-tab--active" data-tab="ingredients">🧋 原料</button>
+        <button class="menu-tab" data-tab="upgrades">⬆️ 升级</button>
+        <button class="menu-tab" data-tab="powerups">🧪 道具</button>
+      </div>
+      <div class="menu-grid" id="menu-grid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 结果模态 -->
+<div class="modal" id="result-modal" hidden>
+  <div class="modal__box result">
+    <div class="result__emoji" id="result-emoji">😊</div>
+    <div class="result__rating" id="result-rating">★★★★★</div>
+    <h2 class="result__title" id="result-title">完美服务</h2>
+    <div class="result__reward" id="result-reward">$0</div>
+    <div class="result__bonus" id="result-bonus"></div>
+    <div class="result__details" id="result-details"></div>
+    <button class="result__btn" id="result-btn">继续 →</button>
+  </div>
+</div>
+
+<!-- 成就模态 -->
+<div class="modal" id="achievements-modal" hidden>
+  <div class="modal__box">
+    <h3 class="modal__title">🏆 成就</h3>
+    <div id="achievements-list"></div>
+    <button class="result__btn" id="ach-close" style="margin-top:12px">关闭</button>
+  </div>
+</div>
+
+<!-- 设置模态 -->
+<div class="modal" id="settings-modal" hidden>
+  <div class="modal__box">
+    <h3 class="modal__title">⚙️ 设置</h3>
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;font-size:13px">
+      <span>背景动画</span>
+      <button class="shop-icon-btn" id="toggle-anim" style="width:40px;height:22px;border-radius:11px">↔</button>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;font-size:13px;border-top:1px solid rgba(0,0,0,0.05)">
+      <span>重置存档</span>
+      <button class="shop-icon-btn" id="btn-reset" style="background:#E8B8A0">🗑</button>
+    </div>
+    <button class="result__btn" id="settings-close" style="margin-top:12px">关闭</button>
+  </div>
+</div>
+
+<!-- 每日挑战模态 -->
+<div class="modal" id="challenges-modal" hidden>
+  <div class="modal__box">
+    <h3 class="modal__title">📅 今日挑战</h3>
+    <div id="challenges-list"></div>
+    <button class="result__btn" id="challenges-close" style="margin-top:12px">关闭</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Start Screen -->
+<div class="start-screen" id="start-screen">
+  <div class="start-emoji">🧋</div>
+  <h1 class="start-title">奶茶店开张啦</h1>
+  <p class="start-subtitle">10 种原料 · 15+ 配方 · 5 种客户 · 连击翻倍 · 升级进阶</p>
+  <div class="start-section">
+    <div class="start-section__title">🎮 可玩性</div>
+    <div class="start-section__body">
+      <div class="start-tags">
+        <span class="start-tag">🧋 10 种原料</span>
+        <span class="start-tag">📜 15+ 配方</span>
+        <span class="start-tag">👥 5 种客户</span>
+        <span class="start-tag">🔥 连击系统</span>
+        <span class="start-tag">⚡ 速度奖励</span>
+        <span class="start-tag">⭐ 5 星评价</span>
+        <span class="start-tag">⬆️ 3 种升级</span>
+        <span class="start-tag">🏆 5 个成就</span>
+      </div>
+    </div>
+  </div>
+  <div class="start-section">
+    <div class="start-section__title">💡 玩法</div>
+    <div class="start-section__body">
+      <p>客户陆续进店，看清订单，<strong>按顺序点原料</strong>，错了杯子清空重来。</p>
+      <p>服务快 = 大方小费 + 高星评价；服务慢 = 客户生气离场。</p>
+      <p>连击正确订单触发 <strong>奖励加成</strong>，连续 5 单额外 +30%。</p>
+      <p>用赚到的钱 <strong>升级茶具/招牌/VIP卡</strong>，解锁更多客流和收入。</p>
+    </div>
+  </div>
+  <button class="start-btn" id="start-btn">🚪 开门营业</button>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+
+/* ========== 原料（10 种） ========== */
+const INGREDIENTS = {
+  tea:     { name: '茶底',   icon: '🍵', color: '#C8B580', textColor: '#5A4A20', price: 3 },
+  milk:    { name: '鲜奶',   icon: '🥛', color: '#F5E6D3', textColor: '#8A6A40', price: 4 },
+  pearl:   { name: '珍珠',   icon: '⚫', color: '#3A2820', textColor: '#FAFAF7', price: 3 },
+  coconut: { name: '椰果',   icon: '🥥', color: '#E8DCC4', textColor: '#7A6A40', price: 4 },
+  taro:    { name: '芋泥',   icon: '🍠', color: '#C8A0B0', textColor: '#5A2A40', price: 5 },
+  brown:   { name: '黑糖',   icon: '🟫', color: '#6B4A30', textColor: '#FAFAF7', price: 4 },
+  bean:    { name: '红豆',   icon: '🫘', color: '#B85A3A', textColor: '#FAFAF7', price: 5 },
+  jelly:   { name: '烧仙草', icon: '⬛', color: '#2C2A28', textColor: '#FAFAF7', price: 4 },
+  pudding: { name: '布丁',   icon: '🍮', color: '#F5D77A', textColor: '#5A4A20', price: 6 },
+  mango:   { name: '芒果',   icon: '🥭', color: '#F5C850', textColor: '#5A4A20', price: 6 },
+};
+const ING_ORDER = ['tea','milk','pearl','coconut','taro','brown','bean','jelly','pudding','mango'];
+
+/* ========== 客户类型（8 种） ========== */
+const CUSTOMER_TYPES = {
+  normal:  { name: '普通', icon: '🧑', patience: 32, reward: 1.0, weight: 38, hint: '普通客户' },
+  biz:     { name: '商务', icon: '💼', patience: 26, reward: 1.5, weight: 14, hint: '商务客户' },
+  rush:    { name: '急躁', icon: '⏰', patience: 18, reward: 2.0, weight: 10, hint: '急躁客户' },
+  student: { name: '学生', icon: '🎓', patience: 42, reward: 0.8, weight: 12, hint: '学生客户' },
+  vip:     { name: 'VIP',  icon: '👑', patience: 35, reward: 2.5, weight: 4,  hint: 'VIP 大客户' },
+  picky:   { name: '挑剔', icon: '🧐', patience: 24, reward: 1.8, weight: 12, hint: '挑剔客户' },
+  regular: { name: '常客', icon: '🤝', patience: 38, reward: 1.1, weight: 8,  hint: '常客' },
+  mystery: { name: '神秘客', icon: '🎭', patience: 30, reward: 3.0, weight: 2,  hint: '神秘客！' },
+};
+const CUSTOMER_NAMES = {
+  normal:  ['产品经理阿伟','运营小李','实习生小杨','前台小妹','行政阿芳','HR 姐姐','财务小哥','客服小张','市场阿 May','技术小赵'],
+  biz:     ['老板老王','客户 Erin','供应商大刘','VP 张总','合伙人老李','客户黄总'],
+  rush:    ['急着开会的 Lisa','赶飞机的 Mark','Deadline 战士','赶 DDL 的小陈','快递员小赵'],
+  student: ['大学生阿月','研究生老周','高三党小何','实习生小苏','毕业生小陈'],
+  vip:     ['神秘大佬','金主爸爸','VIP 赵总','集团董事长','神秘客人'],
+  picky:   ['美食家小王','完美主义阿徐','设计狮小陈','处女座小张'],
+  regular: ['街角小妹','奶茶控老林','常来阿明','熟客小郑','老粉芳芳'],
+  mystery: ['???','■■■','匿名客户','乔装打扮者','探店博主'],
+};
+
+/* ========== 配方（15+） ========== */
+const RECIPES = [
+  // 2 原料
+  { items: ['tea', 'pearl'], reward: 5, name: '珍珠奶茶' },
+  { items: ['tea', 'taro'], reward: 7, name: '芋泥茶' },
+  { items: ['milk', 'pearl'], reward: 6, name: '鲜奶珍珠' },
+  { items: ['mango', 'coconut'], reward: 9, name: '芒椰' },
+  { items: ['taro', 'jelly'], reward: 8, name: '芋仙' },
+  // 3 原料
+  { items: ['tea', 'milk', 'pearl'], reward: 8, name: '招牌奶茶' },
+  { items: ['tea', 'milk', 'coconut'], reward: 8, name: '椰果奶茶' },
+  { items: ['tea', 'milk', 'taro'], reward: 10, name: '芋泥奶茶' },
+  { items: ['brown', 'pearl', 'milk'], reward: 11, name: '黑糖珍珠鲜奶' },
+  { items: ['jelly', 'tea', 'milk'], reward: 9, name: '烧仙草奶茶' },
+  { items: ['bean', 'coconut', 'milk'], reward: 10, name: '红豆椰果奶' },
+  { items: ['pudding', 'milk'], reward: 9, name: '布丁鲜奶' },
+  // 4 原料
+  { items: ['tea', 'pearl', 'coconut'], reward: 9, name: '双拼茶' },
+  { items: ['tea', 'milk', 'pearl', 'coconut'], reward: 12, name: '豪华版' },
+  { items: ['pudding', 'milk', 'bean'], reward: 14, name: '布丁红豆奶' },
+  { items: ['brown', 'pudding'], reward: 13, name: '黑糖布丁' },
+  // 5 原料
+  { items: ['tea', 'milk', 'pearl', 'coconut', 'pudding'], reward: 18, name: '至尊奶茶' },
+];
+
+/* ========== 升级 ========== */
+const UPGRADES = [
+  { id: 'speed', name: '升级茶具', desc: '服务速度 +20%', max: 3, prices: [300, 800, 2000] },
+  { id: 'sign',  name: '招牌升级', desc: '客户耐心 +25%', max: 3, prices: [500, 1200, 3000] },
+  { id: 'vip',   name: 'VIP 卡',   desc: 'VIP 客户概率 +50%', max: 3, prices: [800, 2000, 5000] },
+];
+
+/* ========== 道具 ========== */
+const POWERUPS = [
+  { id: 'time',   name: '⏰ 时间冻结', desc: '暂停所有客户耐心 5 秒', price: 200 },
+  { id: 'double', name: '💎 双倍奖励', desc: '下一单奖励 ×2',         price: 300 },
+  { id: 'hint',   name: '💡 提示卡',   desc: '显示下一料名称',       price: 100 },
+];
+
+/* ========== 每日挑战（基于日期种子） ========== */
+const CHALLENGE_TEMPLATES = [
+  { type: 'serve',  desc: '卖出 N 杯',  base: [10, 15, 20] },
+  { type: 'combo',  desc: '达成 N 连击', base: [5, 8, 10] },
+  { type: 'earn',   desc: '赚 $N',     base: [200, 400, 600] },
+  { type: 'perfect',desc: '完美服务 N 单', base: [3, 5, 8] },
+  { type: 'mystery',desc: '服务 N 个神秘客', base: [2, 3, 5] },
+];
+
+function getDailyChallenges() {
+  const day = Math.floor(Date.now() / 86400000);
+  const seed = day * 9301 + 49297;
+  const rng = (n) => ((seed * (n + 1)) % 233280) / 233280;
+  const shuffled = [...CHALLENGE_TEMPLATES]
+    .map((c, i) => ({ ...c, target: c.base[Math.floor(rng(i) * c.base.length)], _idx: i }))
+    .sort((a, b) => a._idx - b._idx);
+  return shuffled.slice(0, 3);
+}
+
+function checkDailyChallenge(c) {
+  switch (c.type) {
+    case 'serve': return state.todayServed >= c.target;
+    case 'combo': return state.todayMaxCombo >= c.target;
+    case 'earn':  return state.todayEarned >= c.target;
+    case 'perfect': return state.todayPerfect >= c.target;
+    case 'mystery': return state.todayMystery >= c.target;
+  }
+  return false;
+}
+
+/* ========== 成就 ========== */
+const ACHIEVEMENTS = [
+  { id: 'first',   name: '奶茶新手',   desc: '卖出第一杯',        icon: '🥤', check: s => s.totalServed >= 1 },
+  { id: 'served50', name: '小有所成',   desc: '累计卖出 50 杯',    icon: '🍵', check: s => s.totalServed >= 50 },
+  { id: 'served200',name: '奶茶师傅',   desc: '累计卖出 200 杯',   icon: '🏆', check: s => s.totalServed >= 200 },
+  { id: 'combo10', name: '连击达人',   desc: '单局达成 10 连击',  icon: '🔥', check: s => s.maxCombo >= 10 },
+  { id: 'earn5000',name: '千万富翁',   desc: '累计赚 $5000',      icon: '💰', check: s => s.totalEarned >= 5000 },
+  { id: 'mystery5',name: '神秘大师',   desc: '服务 5 个神秘客',    icon: '🎭', check: s => s.totalMystery >= 5 },
+  { id: 'perfect5',name: '完美主义',   desc: '单日获得 5 次完美',  icon: '⭐', check: s => s.todayPerfect >= 5 },
+  { id: 'earn10000',name: '奶茶富翁', desc: '累计赚 $10000',     icon: '💎', check: s => s.totalEarned >= 10000 },
+];
+
+/* ========== 状态 ========== */
+const SAVE_KEY = 'moyu_milk_v2';
+const MAX_QUEUE = 5;
+let state = null;
+
+function defaultState() {
+  return {
+    coins: 50,
+    customers: [],
+    cupLayers: [],
+    combo: 0,
+    maxCombo: 0,
+    totalServed: 0,
+    totalEarned: 0,
+    totalMystery: 0,
+    todaysRatings: [],
+    todayServed: 0,
+    todayEarned: 0,
+    todayMaxCombo: 0,
+    todayPerfect: 0,
+    todayMystery: 0,
+    todayDate: new Date().toDateString(),
+    dailyDone: [],
+    upgrades: { speed: 0, sign: 0, vip: 0 },
+    powerups: { time: 0, double: 0, hint: 0 },
+    activePowerups: { time: 0, double: 0, hint: 0 },
+    powerupEnd: { time: 0 },
+    achievements: [],
+    menuTab: 'ingredients',
+    busy: false,
+    lastSaved: Date.now(),
+  };
+}
+
+function newCustomer() {
+  // 根据升级调整 VIP 权重
+  const types = { ...CUSTOMER_TYPES };
+  if (state.upgrades.vip > 0) {
+    types.vip.weight *= (1 + state.upgrades.vip * 0.5);
+  }
+  const total = Object.values(types).reduce((s, t) => s + t.weight, 0);
+  let r = Math.random() * total;
+  let typeKey = 'normal';
+  for (const [k, t] of Object.entries(types)) {
+    if (r < t.weight) { typeKey = k; break; }
+    r -= t.weight;
+  }
+  const type = types[typeKey];
+  const name = pick(CUSTOMER_NAMES[typeKey]);
+  const order = pick(RECIPES);
+  // 招牌升级：客户耐心 +25% 每级
+  const maxPatience = type.patience * (1 + state.upgrades.sign * 0.25);
+  // 冷热和杯型
+  const hot = Math.random() < 0.4;  // 40% 概率热饮
+  const large = Math.random() < 0.3; // 30% 概率大杯
+  return {
+    type: typeKey,
+    name,
+    avatar: type.icon,
+    order,
+    hot,
+    large,
+    arrivedAt: Date.now(),
+    servedAt: null,
+    maxPatience: maxPatience * 1000,
+    angry: false,
+  };
+}
+
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+/* ========== 评分与奖励 ========== */
+function calcTip(servedIn, maxPatience) {
+  const ratio = servedIn / maxPatience;
+  if (ratio < 0.3) return { mod: 1.5, label: '神速！+50%' };
+  if (ratio < 0.6) return { mod: 1.0, label: '准时' };
+  if (ratio < 0.85) return { mod: 0.75, label: '稍慢 -25%' };
+  return { mod: 0.5, label: '很慢 -50%' };
+}
+
+function calcComboMod(combo) {
+  if (combo >= 10) return { mod: 1.5, label: `连击 x${combo} ！+50%` };
+  if (combo >= 5) return { mod: 1.3, label: `连击 x${combo} +30%` };
+  if (combo >= 3) return { mod: 1.15, label: `连击 x${combo} +15%` };
+  return { mod: 1.0, label: '' };
+}
+
+function calcRating(servedIn, maxPatience) {
+  const ratio = servedIn / maxPatience;
+  if (ratio < 0.25) return 5;
+  if (ratio < 0.5) return 4;
+  if (ratio < 0.75) return 3;
+  if (ratio < 0.9) return 2;
+  return 1;
+}
+
+// 重置每日数据（跨天时）
+function checkDailyReset() {
+  const today = new Date().toDateString();
+  if (state.todayDate !== today) {
+    state.todayDate = today;
+    state.todayServed = 0;
+    state.todayEarned = 0;
+    state.todayMaxCombo = 0;
+    state.todayPerfect = 0;
+    state.todayMystery = 0;
+    state.dailyDone = [];
+    state.todaysRatings = [];
+  }
+}
+
+/* ========== 渲染 ========== */
+function render() {
+  renderHeader();
+  renderQueue();
+  renderCup();
+  renderMenu();
+}
+
+function renderHeader() {
+  $('#stat-coins').textContent = Math.floor(state.coins);
+  $('#stat-served').textContent = state.totalServed;
+  // 连击
+  const comboStat = $('#combo-stat');
+  if (state.combo >= 2) {
+    comboStat.classList.add('show');
+    $('#combo').textContent = state.combo;
+  } else {
+    comboStat.classList.remove('show');
+  }
+  // 评价
+  const ratings = state.todaysRatings.slice(-10);
+  const avg = ratings.length ? ratings.reduce((s, r) => s + r, 0) / ratings.length : 0;
+  const stars = Math.round(avg);
+  $('#rep-stat').textContent = '★'.repeat(stars) + '☆'.repeat(5 - stars);
+  // 成就 badge
+  const newAch = ACHIEVEMENTS.filter(a => state.achievements.includes(a.id));
+  if (newAch.length > 0) {
+    $('#ach-badge').hidden = false;
+    $('#ach-badge').textContent = newAch.length;
+  } else {
+    $('#ach-badge').hidden = true;
+  }
+  // 每日挑战 badge
+  const challenges = getDailyChallenges();
+  const done = challenges.filter(c => state.dailyDone.includes(c._idx)).length;
+  if (done > 0 && done < 3) {
+    $('#daily-badge').hidden = false;
+    $('#daily-badge').textContent = `${done}/3`;
+  } else if (done === 3) {
+    $('#daily-badge').hidden = false;
+    $('#daily-badge').textContent = '✓';
+  } else {
+    $('#daily-badge').hidden = true;
+  }
+}
+
+function renderQueue() {
+  const queue = $('#shop-queue');
+  queue.innerHTML = '';
+  for (let i = 0; i < MAX_QUEUE; i++) {
+    const c = state.customers[i];
+    const slot = document.createElement('div');
+    slot.className = 'customer-slot';
+    const isActive = c && !c.angry && i === 0;
+    if (isActive) slot.classList.add('customer-slot--active');
+    if (c && c.angry) slot.classList.add('customer-slot--angry');
+    if (!c) {
+      slot.innerHTML = `<div style="font-size:24px;color:rgba(139,111,80,0.4)">+</div>`;
+    } else {
+      const elapsed = Date.now() - c.arrivedAt;
+      const patience = Math.max(0, c.maxPatience - elapsed);
+      const pct = (patience / c.maxPatience) * 100;
+      let barClass = 'patience-bar__fill';
+      if (pct < 20) barClass += ' patience-bar__fill--angry';
+      else if (pct < 40) barClass += ' patience-bar__fill--danger';
+      else if (pct < 70) barClass += ' patience-bar__fill--warning';
+      slot.innerHTML = `
+        <div class="customer-avatar customer-avatar--${c.type}">${c.avatar}</div>
+        <div class="customer-name">${c.name}</div>
+        <div class="customer-type">${CUSTOMER_TYPES[c.type].hint}</div>
+        <div class="customer-order">${c.order.name} ${c.hot ? '☕' : '🧊'}${c.large ? '大' : ''} $${c.order.reward}</div>
+        <div class="patience-bar"><div class="${barClass}" style="width:${pct}%"></div></div>
+      `;
+    }
+    slot.addEventListener('click', () => onCustomerClick(i));
+    queue.appendChild(slot);
+  }
+}
+
+function renderCup() {
+  const layers = $('#cup-layers');
+  const empty = $('#cup-empty');
+  const active = state.customers[0];
+  if (!active || active.angry) {
+    layers.innerHTML = '';
+    empty.style.display = 'flex';
+    $('#cup-title').textContent = '等待接单';
+    $('#cup-progress').textContent = '选择原料：0 / 0';
+    return;
+  }
+  if (state.cupLayers.length === 0) {
+    layers.innerHTML = '';
+    empty.style.display = 'flex';
+  } else {
+    empty.style.display = 'none';
+    const total = active.order.items.length;
+    const layerH = 100 / total;
+    layers.innerHTML = state.cupLayers.map(id => {
+      const ing = INGREDIENTS[id];
+      return `<div class="cup__layer" style="background:${ing.color};color:${ing.textColor};height:${layerH}%">${ing.name}</div>`;
+    }).join('');
+  }
+  $('#cup-title').textContent = active.order.name;
+  $('#cup-progress').textContent = `选择原料：${state.cupLayers.length} / ${active.order.items.length}`;
+}
+
+function renderMenu() {
+  const grid = $('#menu-grid');
+  grid.innerHTML = '';
+  if (state.menuTab === 'ingredients') {
+    // 原料
+    for (let i = 0; i < ING_ORDER.length; i++) {
+      const id = ING_ORDER[i];
+      const ing = INGREDIENTS[id];
+      const active = state.customers[0];
+      const expected = active && !active.angry ? active.order.items[state.cupLayers.length] : null;
+      const used = expected === id;
+      const btn = document.createElement('button');
+      btn.className = 'ing-item' + (used ? ' ing-item--used' : '');
+      btn.innerHTML = `
+        <div class="ing-item__icon">${ing.icon}</div>
+        <div class="ing-item__name">${ing.name}</div>
+        <div class="ing-item__price">$${ing.price}</div>
+      `;
+      if (active && !active.angry && state.cupLayers.length < active.order.items.length) {
+        btn.addEventListener('click', () => addIngredient(id));
+      } else {
+        btn.disabled = true;
+      }
+      grid.appendChild(btn);
+    }
+  } else if (state.menuTab === 'upgrades') {
+    // 升级
+    for (const u of UPGRADES) {
+      const lv = state.upgrades[u.id];
+      const maxed = lv >= u.max;
+      const btn = document.createElement('button');
+      btn.className = 'upgrade-item' + (maxed ? ' upgrade-item--maxed' : '');
+      const price = maxed ? '已满级' : '$' + u.prices[lv];
+      btn.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span class="upgrade-item__name">${u.name}</span>
+          <span class="upgrade-item__price">${price}</span>
+        </div>
+        <div class="upgrade-item__desc">${u.desc}</div>
+        <div class="upgrade-item__level">Lv.${lv} / ${u.max} ${maxed ? '✓' : ''}</div>
+      `;
+      if (!maxed) {
+        btn.disabled = state.coins < u.prices[lv];
+        btn.addEventListener('click', () => buyUpgrade(u));
+      }
+      grid.appendChild(btn);
+    }
+  } else if (state.menuTab === 'powerups') {
+    // 道具
+    for (const p of POWERUPS) {
+      const count = state.powerups[p.id] || 0;
+      const active = state.activePowerups[p.id] || 0;
+      const btn = document.createElement('button');
+      btn.className = 'upgrade-item';
+      btn.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span class="upgrade-item__name">${p.name}</span>
+          <span class="upgrade-item__price">$${p.price}</span>
+        </div>
+        <div class="upgrade-item__desc">${p.desc}</div>
+        <div class="upgrade-item__level">库存 ${count}${active > 0 ? ' · 已激活' : ''}</div>
+      `;
+      btn.disabled = state.coins < p.price;
+      btn.addEventListener('click', () => buyPowerup(p));
+      grid.appendChild(btn);
+    }
+  }
+}
+
+/* ========== 操作 ========== */
+function onCustomerClick(idx) {
+  // 切换当前服务的客户（自动选第一个未服务）
+  // 简化处理：始终服务 idx=0
+}
+
+function addIngredient(id) {
+  const active = state.customers[0];
+  if (!active || active.angry) return;
+  const expected = active.order.items[state.cupLayers.length];
+  if (id !== expected) {
+    // 错误：清空
+    state.cupLayers = [];
+    state.combo = 0;
+    showToast('❌ 加错了，杯子清空');
+    render();
+    return;
+  }
+  // 正确
+  state.cupLayers.push(id);
+  if (state.cupLayers.length === active.order.items.length) {
+    setTimeout(() => serveCustomer(), 200);
+  } else {
+    render();
+  }
+}
+
+function useHint() {
+  const active = state.customers[0];
+  if (!active || active.angry) {
+    showToast('没有需要提示的客户');
+    return;
+  }
+  if (state.activePowerups.hint <= 0) {
+    showToast('没有提示卡');
+    return;
+  }
+  state.activePowerups.hint--;
+  const next = active.order.items[state.cupLayers.length];
+  const ing = INGREDIENTS[next];
+  showToast(`💡 下一料：${ing.icon} ${ing.name}`);
+}
+
+function serveCustomer() {
+  const c = state.customers[0];
+  if (!c || c.angry) return;
+  c.servedAt = Date.now();
+  const servedIn = c.servedAt - c.arrivedAt;
+  const type = CUSTOMER_TYPES[c.type];
+  const baseReward = c.order.reward * type.reward;
+  // 冷热和大小杯加成
+  const tempMod = c.hot ? 1.2 : 1.0;
+  const sizeMod = c.large ? 1.3 : 1.0;
+  const tip = calcTip(servedIn, c.maxPatience);
+  state.combo++;
+  if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+  const comboMod = calcComboMod(state.combo);
+  let finalReward = Math.floor(baseReward * tip.mod * comboMod.mod * tempMod * sizeMod);
+  // 双倍奖励道具
+  if (state.activePowerups.double > 0) {
+    finalReward *= 2;
+    state.activePowerups.double--;
+  }
+  state.coins += finalReward;
+  state.totalServed++;
+  state.totalEarned += finalReward;
+  if (c.type === 'mystery') state.totalMystery++;
+  // 每日数据
+  checkDailyReset();
+  state.todayServed++;
+  state.todayEarned += finalReward;
+  if (state.combo > state.todayMaxCombo) state.todayMaxCombo = state.combo;
+  const rating = calcRating(servedIn, c.maxPatience);
+  if (rating === 5) state.todayPerfect++;
+  if (c.type === 'mystery') state.todayMystery++;
+  state.todaysRatings.push(rating);
+  // 移除该客户
+  state.customers.shift();
+  state.cupLayers = [];
+  // 检查成就 + 每日挑战
+  checkAchievements();
+  checkDailyProgress(c, finalReward);
+  save();
+  // 显示结果
+  showResult(c, type, baseReward, tip, comboMod, finalReward, rating, tempMod, sizeMod);
+  render();
+  // 触发连击动画
+  if (state.combo >= 3) showComboFlash(state.combo);
+}
+
+function showResult(c, type, baseReward, tip, comboMod, finalReward, rating, tempMod, sizeMod) {
+  const stars = '★'.repeat(rating) + '☆'.repeat(5 - rating);
+  const ratingEmojis = { 5: '🤩', 4: '😊', 3: '🙂', 2: '😕', 1: '😡' };
+  const ratingWords = { 5: '完美服务！', 4: '挺满意', 3: '一般般', 2: '不太行', 1: '差评！' };
+  const typeLabel = { vip: ' · VIP', mystery: ' · 神秘客', biz: ' · 商务', rush: ' · 急躁', picky: ' · 挑剔', regular: ' · 常客' }[c.type] || '';
+  $('#result-emoji').textContent = ratingEmojis[rating];
+  $('#result-rating').textContent = stars;
+  $('#result-title').textContent = ratingWords[rating] + typeLabel;
+  $('#result-reward').textContent = '$' + finalReward;
+  let bonusParts = [];
+  if (tip.mod !== 1) bonusParts.push(tip.label);
+  if (comboMod.mod !== 1) bonusParts.push(comboMod.label);
+  if (tempMod && tempMod > 1) bonusParts.push(c.hot ? '☕热饮 +20%' : '');
+  if (sizeMod && sizeMod > 1) bonusParts.push(c.large ? '大杯 +30%' : '');
+  if (type.reward !== 1) bonusParts.push(`${type.name}×${type.reward}`);
+  $('#result-bonus').textContent = bonusParts.filter(Boolean).join(' · ');
+  const servedSec = Math.floor((c.servedAt - c.arrivedAt) / 1000);
+  const tempIcon = c.hot ? '☕' : '🧊';
+  const sizeIcon = c.large ? '🥤' : '🥛';
+  $('#result-details').innerHTML = `
+    ${c.name} · ${c.order.name} ${tempIcon}${sizeIcon}<br>
+    用时 ${servedSec}s / ${Math.floor(c.maxPatience/1000)}s
+  `;
+  $('#result-modal').hidden = false;
+}
+
+function checkDailyProgress(c, reward) {
+  const challenges = getDailyChallenges();
+  for (const ch of challenges) {
+    if (state.dailyDone.includes(ch._idx)) continue;
+    if (checkDailyChallenge(ch)) {
+      state.dailyDone.push(ch._idx);
+      // 奖励
+      const bonus = Math.floor(reward * 0.5) + 50;
+      state.coins += bonus;
+      state.totalEarned += bonus;
+      setTimeout(() => showToast(`📅 每日任务完成 +$${bonus}`), 1200);
+    }
+  }
+}
+
+function showComboFlash(combo) {
+  const el = document.createElement('div');
+  el.className = 'combo-flash';
+  el.textContent = `🔥 x${combo}`;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 800);
+}
+
+function onPatienceExpired(idx) {
+  const c = state.customers[idx];
+  if (!c) return;
+  c.angry = true;
+  state.combo = 0;
+  showToast(`😡 ${c.name} 等不及走了`);
+  setTimeout(() => {
+    state.customers.splice(idx, 1);
+    state.cupLayers = [];
+    render();
+  }, 600);
+  save();
+  render();
+}
+
+function buyUpgrade(u) {
+  const lv = state.upgrades[u.id];
+  if (lv >= u.max) return;
+  const price = u.prices[lv];
+  if (state.coins < price) {
+    showToast(`💰 金币不足，需要 $${price}`);
+    return;
+  }
+  state.coins -= price;
+  state.upgrades[u.id]++;
+  showToast(`⬆️ ${u.name} Lv.${state.upgrades[u.id]}`);
+  save();
+  render();
+}
+
+function buyPowerup(p) {
+  if (state.coins < p.price) {
+    showToast(`💰 金币不足，需要 $${p.price}`);
+    return;
+  }
+  state.coins -= p.price;
+  state.powerups[p.id] = (state.powerups[p.id] || 0) + 1;
+  // 立即激活
+  activatePowerup(p.id);
+  showToast(`${p.name} 已激活！`);
+  save();
+  render();
+}
+
+function activatePowerup(id) {
+  if (id === 'time') {
+    // 暂停所有客户耐心 5 秒
+    state.activePowerups.time = Date.now() + 5000;
+  } else if (id === 'double') {
+    state.activePowerups.double = (state.activePowerups.double || 0) + 1;
+  } else if (id === 'hint') {
+    state.activePowerups.hint = (state.activePowerups.hint || 0) + 1;
+  }
+  state.powerups[id] = Math.max(0, (state.powerups[id] || 0) - 1);
+}
+
+/* ========== 成就 ========== */
+function checkAchievements() {
+  for (const a of ACHIEVEMENTS) {
+    if (!state.achievements.includes(a.id) && a.check(state)) {
+      state.achievements.push(a.id);
+      setTimeout(() => showToast(`🏆 解锁成就：${a.name}`), 800);
+    }
+  }
+}
+
+function renderAchievements() {
+  const list = $('#achievements-list');
+  list.innerHTML = '';
+  for (const a of ACHIEVEMENTS) {
+    const unlocked = state.achievements.includes(a.id);
+    const item = document.createElement('div');
+    item.className = 'achievement-item' + (unlocked ? ' achievement-item--unlocked' : '');
+    item.innerHTML = `
+      <div class="achievement-item__icon">${a.icon}</div>
+      <div class="achievement-item__info">
+        <div class="achievement-item__name">${a.name}</div>
+        <div class="achievement-item__desc">${a.desc}</div>
+      </div>
+      <div class="achievement-item__check">${unlocked ? '✓' : '🔒'}</div>
+    `;
+    list.appendChild(item);
+  }
+}
+
+/* ========== 队列补员 ========== */
+function spawnCustomer(delay = 0) {
+  setTimeout(() => {
+    if (state.customers.length < MAX_QUEUE) {
+      state.customers.push(newCustomer());
+    }
+    render();
+    if (state.customers.length < MAX_QUEUE) {
+      spawnCustomer(2500 + Math.random() * 2500);
+    }
+  }, delay);
+}
+
+/* ========== 主循环 ========== */
+function tick() {
+  // 时间冻结激活时不扣耐心
+  const freezeActive = state.activePowerups.time > Date.now();
+  if (!freezeActive && state.activePowerups.time > 0) {
+    state.activePowerups.time = 0; // 过期清理
+  }
+  // 检查耐心
+  if (!freezeActive) {
+    for (let i = state.customers.length - 1; i >= 0; i--) {
+      const c = state.customers[i];
+      if (c.angry) continue;
+      if (Date.now() - c.arrivedAt > c.maxPatience) {
+        onPatienceExpired(i);
+      }
+    }
+  }
+  render();
+}
+
+/* ========== 存档 ========== */
+function save() {
+  state.lastSaved = Date.now();
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch {}
+}
+function load() {
+  try {
+    const s = localStorage.getItem(SAVE_KEY);
+    if (s) { state = Object.assign(defaultState(), JSON.parse(s)); return true; }
+  } catch {}
+  return false;
+}
+
+/* ========== Toast ========== */
+function showToast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('toast--show');
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove('toast--show'), 2000);
+}
+
+/* ========== 事件 ========== */
+$$('.menu-tab').forEach(t => {
+  t.addEventListener('click', () => {
+    state.menuTab = t.dataset.tab;
+    $$('.menu-tab').forEach(x => x.classList.toggle('menu-tab--active', x === t));
+    renderMenu();
+  });
+});
+
+$('#result-btn').addEventListener('click', () => {
+  $('#result-modal').hidden = true;
+  spawnCustomer(800);
+});
+
+$('#btn-achievements').addEventListener('click', () => {
+  renderAchievements();
+  $('#achievements-modal').hidden = false;
+});
+$('#ach-close').addEventListener('click', () => $('#achievements-modal').hidden = true);
+
+function renderDailyChallenges() {
+  const list = $('#challenges-list');
+  list.innerHTML = '';
+  const challenges = getDailyChallenges();
+  for (const c of challenges) {
+    const done = state.dailyDone.includes(c._idx);
+    const progress = (() => {
+      switch (c.type) {
+        case 'serve': return Math.min(state.todayServed / c.target, 1);
+        case 'combo': return Math.min(state.todayMaxCombo / c.target, 1);
+        case 'earn': return Math.min(state.todayEarned / c.target, 1);
+        case 'perfect': return Math.min(state.todayPerfect / c.target, 1);
+        case 'mystery': return Math.min(state.todayMystery / c.target, 1);
+        default: return 0;
+      }
+    })();
+    const item = document.createElement('div');
+    item.className = 'achievement-item' + (done ? ' achievement-item--unlocked' : '');
+    const val = (() => {
+      switch (c.type) {
+        case 'serve': return state.todayServed;
+        case 'combo': return state.todayMaxCombo;
+        case 'earn': return state.todayEarned;
+        case 'perfect': return state.todayPerfect;
+        case 'mystery': return state.todayMystery;
+        default: return 0;
+      }
+    })();
+    item.innerHTML = `
+      <div class="achievement-item__icon">${done ? '✅' : '📌'}</div>
+      <div class="achievement-item__info">
+        <div class="achievement-item__name">${c.desc.replace('N', '<strong>' + c.target + '</strong>')}</div>
+        <div class="achievement-item__desc">进度：${val} / ${c.target}</div>
+      </div>
+      <div class="achievement-item__check">${done ? '✓' : Math.floor(progress * 100) + '%'}</div>
+    `;
+    list.appendChild(item);
+  }
+}
+
+$('#btn-daily').addEventListener('click', () => {
+  renderDailyChallenges();
+  $('#challenges-modal').hidden = false;
+});
+$('#challenges-close').addEventListener('click', () => $('#challenges-modal').hidden = true);
+
+$('#btn-settings').addEventListener('click', () => $('#settings-modal').hidden = false);
+$('#settings-close').addEventListener('click', () => $('#settings-modal').hidden = true);
+$('#toggle-anim').addEventListener('click', () => {
+  showToast('动画切换');
+});
+$('#btn-reset').addEventListener('click', () => {
+  if (confirm('确定清空所有数据？')) {
+    localStorage.removeItem(SAVE_KEY);
+    state = defaultState();
+    $('#settings-modal').hidden = true;
+    showToast('已重置');
+    render();
+  }
+});
+
+$('#start-btn').addEventListener('click', () => {
+  $('#start-screen').hidden = true;
+  init();
+});
+
+// 键盘 1-9
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (window.parent !== window) {
+      window.parent.postMessage({ type: 'escape' }, '*');
+      return;
+    }
+    if (!$('#result-modal').hidden) $('#result-modal').hidden = true;
+    if (!$('#achievements-modal').hidden) $('#achievements-modal').hidden = true;
+    if (!$('#settings-modal').hidden) $('#settings-modal').hidden = true;
+    return;
+  }
+  const n = parseInt(e.key);
+  if (n >= 1 && n <= 9) {
+    const id = ING_ORDER[n - 1];
+    if (id) addIngredient(id);
+  }
+});
+
+/* ========== 启动 ========== */
+function init() {
+  const hadSave = load();
+  if (!hadSave) state = defaultState();
+  render();
+  setInterval(tick, 500);
+  setInterval(save, 10000);
+  spawnCustomer(500);
+}
+</script>
+</body>
+</html>
